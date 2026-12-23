@@ -312,7 +312,7 @@ This assessment used the [Code0 (CodeZero) VS Code extension](https://marketplac
 
 | Task | How Code0 helped | What was verified independently | Outcome |
 | --- | --- | --- | --- |
-| Trace ingest to worker | Mapped `POST /api/events` through `eventService` fan-out into `deliveries`, then `server/src/worker/deliver.ts` and the claim loop. | Published with curl/dashboard; watched `pending` → `delivering` → `succeeded`. | Ingest returns `202` before the receiver sees the POST. |
+| Trace ingest to worker | Traced `POST /api/events`: `requireApiKey` → `ingestSchema` → `ingestEvent` → `Event.create` → `ensureDeliveries` (pending rows); separate worker process claims via `claim.ts` / `deliver.ts`. | `curl` or dashboard publish; watched delivery `pending` → `delivering` → `succeeded`. | API responds **202** with `{ event, deliveries }` before the HTTPS POST to the receiver runs. |
 | Plan lease reclaim and replay | Compared crash-mid-POST vs exhausted retries; mapped reclaim to `claim.ts` and replay to new `deliveryId` + `replayOfDeliveryId`. | `npm test` (lines 177–224 in `api.test.ts`); UI replay on a dead delivery. | Expired leases are reclaimed; replay leaves the original `dead`. |
 | Review event and endpoint APIs | Traced JWT vs API-key auth, `userId` isolation, and Zod schemas in `routes/endpoints.ts` and `routes/events.ts`. | Supertest isolation cases; manual **Test endpoint** from the desk. | Wrong-tenant access fails; validation errors are consistent. |
 | Debug failed retry and Retry-After | Traced demo `/fail` into attempt records and Retry-After handling in the worker retry path. | Attempt tape on dead delivery; demo **Fail** and **Retry-After** modes. | Five failures → `dead`; `429` honors `Retry-After`. |
