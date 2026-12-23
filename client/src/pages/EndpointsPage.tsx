@@ -196,8 +196,6 @@ export function EndpointsPage() {
     </form>
   );
 
-  const hasEndpoints = (endpoints.data?.endpoints.length ?? 0) > 0;
-
   return (
     <section className="stack">
       <div>
@@ -207,18 +205,9 @@ export function EndpointsPage() {
           deliveries auto-pause the endpoint.
         </p>
       </div>
-      <div className="desk">
-        {hasEndpoints ? (
-          <>
-            {list}
-            {form}
-          </>
-        ) : (
-          <>
-            {form}
-            {list}
-          </>
-        )}
+      <div className="desk desk-even">
+        {list}
+        {form}
       </div>
     </section>
   );

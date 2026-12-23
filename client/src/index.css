@@ -161,6 +161,23 @@ code, .mono, pre { font-family: "IBM Plex Mono", monospace; }
   align-items: start;
 }
 
+.desk-even {
+  display: flex;
+  gap: 16px;
+  align-items: stretch;
+}
+
+.desk-even > .block {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.desk-even > .block.form .btn:last-of-type {
+  margin-top: auto;
+}
+
 .stat-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -562,6 +579,8 @@ pre.block { overflow: auto; margin: 0; }
   .auth-brand { min-height: 220px; padding: 28px; align-content: end; }
   .facts, .stat-grid { grid-template-columns: 1fr 1fr; }
   .desk { grid-template-columns: 1fr; }
+  .desk-even { flex-direction: column; }
+  .desk-even > .block { flex: 1 1 auto; }
 }
 
 @media (prefers-reduced-motion: reduce) {

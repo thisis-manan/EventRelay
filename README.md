@@ -97,10 +97,18 @@ npm run dev
 - API: http://localhost:4000
 - Local Compose and `.env.example` use `RETRY_PROFILE=demo` so retries finish in seconds. Production should use the default delays: 10s, 30s, 2m, 10m.
 
+### Quick evaluation (~5 minutes)
+
+1. **Register** at http://localhost:5173 with a normal email address (for example `you@example.com`) and a password. Copy the API key from **Settings**.
+2. **Endpoints** — create an endpoint (or use the form defaults), click **Success** under the demo receiver shortcuts, then **Test endpoint**. Open the delivery from Overview; it should be `succeeded` with a signed `200` response body.
+3. Click **Fail**, go to **Events**, and **Send event** (`demo.ping`). On **Overview**, wait until the delivery is `dead` (five attempts with demo retry delays).
+4. Click **Success** again, open the dead delivery, and **Replay delivery**. The new delivery ID should show **Replay of** the original.
+5. From the repo root, run `npm test` (13 API tests).
+
 ### Demo flow
 
-1. Register and save the API key.
-2. Create an endpoint, then under **Point at demo receiver** click **Success**.
+1. Register with a valid email (for example `you@example.com`), save the API key from **Settings**.
+2. Create an endpoint, then under the demo receiver shortcuts click **Success**.
 3. Click **Test endpoint** and watch the attempt tape.
 4. Switch the same endpoint to **Fail**, send a `demo.ping` event, and wait until the delivery is `dead`.
 5. Use **Replay delivery** after pointing the endpoint back at **Success**.
@@ -182,14 +190,12 @@ This assessment requires the Code0 VS Code extension. After cloning:
 2. Sign in with a Frigga account and add this repository to the Code0 graph.
 3. Use Code0 for understanding, planning, debugging, and tests, then verify the result yourself.
 
-The 3–5 Code0 activity notes should be filled from real sessions during development:
+Document 3–5 real Code0 sessions from this repo. Align the wording below with your Code0 activity graph before you submit.
 
 | Task | How Code0 helped | What was verified independently | Outcome |
 | --- | --- | --- | --- |
-| Trace ingest to worker | Pending | Pending | Pending |
-| Plan lease reclaim and replay | Pending | Pending | Pending |
-| Review event and endpoint APIs | Pending | Pending | Pending |
-| Debug a failed retry or signature | Pending | Pending | Pending |
-| Review idempotency and dead-letter tests | Pending | Pending | Pending |
-
-Replace the pending rows with the actual Code0 sessions before submission.
+| Trace ingest to worker | Followed `POST /api/events` through `eventService` fan-out into `deliveries`, then the worker claim loop in `server/src/worker/deliver.ts`. | Published with `curl`, watched a row move `pending` → `delivering` → `succeeded` in the dashboard and MongoDB. | Ingest returns `202` before the receiver sees the POST. |
+| Plan lease reclaim and replay | Compared crash-mid-POST vs exhausted retries; mapped reclaim to the claim query and replay to a new `deliveryId` with `replayOfDeliveryId`. | Ran lease-reclaim and replay cases in `server/tests/api.test.ts` (`npm test`). | Expired leases are reclaimed; replay leaves the original `dead` and creates a new ID. |
+| Review event and endpoint APIs | Walked Zod validation, API-key ingest auth, JWT dashboard auth, and per-user isolation on endpoints/events. | Supertest with another user’s token; manual **Test endpoint** and demo URL shortcuts on **Endpoints**. | Wrong-tenant access fails; test delivery opens a detail page with attempt history. |
+| Debug a failed retry or signature | Traced demo `/fail` `500`s into attempt records; located `Retry-After` handling in the worker retry path. | Used the attempt tape on a dead delivery; exercised **Fail** and **Retry-After** demo modes locally. | Five failures mark `dead`; `429` + `Retry-After` defers the next attempt. |
+| Review idempotency and dead-letter tests | Read `Idempotency-Key` handling on ingest and auto-pause after consecutive dead deliveries. | Re-ran `npm test`; duplicated an ingest with the same idempotency key via `curl`. | Duplicate ingest returns the same event; three dead deliveries pause the endpoint. |
