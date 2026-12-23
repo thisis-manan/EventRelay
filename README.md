@@ -291,11 +291,33 @@ Errors return JSON: `{ error: { code, message, … } }`.
 
 ## Tests
 
+From the repo root (requires Node 20+):
+
 ```bash
 npm test
 ```
 
-Covers auth, tenant isolation, validation, idempotency, fan-out, HMAC rejection, retry scheduling, lease reclaim, dead-letter, replay, cancellation on disable, test delivery, `Retry-After`, and auto-pause (`server/tests/api.test.ts`).
+Runs **13** API integration tests in `server/tests/api.test.ts` (Vitest, Supertest, in-memory MongoDB).
+
+**Example output (passing):**
+
+```text
+ Test Files  1 passed (1)
+      Tests  13 passed (13)
+   Duration  ~2s
+```
+
+| Area | What the suite checks |
+| --- | --- |
+| Auth | Register (bcrypt, API key once), duplicate/bad login, JWT gate on dashboard routes |
+| Tenancy | Endpoints and data isolated per `userId` |
+| Ingest | Validation, `Idempotency-Key`, fan-out rules (disabled / unmatched types) |
+| Errors | Unknown routes and malformed JSON use `{ error: { code, message } }` |
+| HMAC | Demo receiver accepts valid signatures, rejects bad ones |
+| Worker | Retry scheduling, lease reclaim, dead letter, replay with new `deliveryId` |
+| Operations | Cancel deliveries on endpoint disable, single-endpoint test delivery |
+| Retry-After | Next attempt respects response header |
+| Auto-pause | Endpoint pauses after three consecutive dead deliveries |
 
 ## Known limitations
 
