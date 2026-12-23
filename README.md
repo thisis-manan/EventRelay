@@ -184,9 +184,7 @@ The suite covers auth, isolation, validation, idempotency, fan-out, HMAC rejecti
 
 ## Code0
 
-This assessment requires the [Code0 (CodeZero) VS Code extension](https://marketplace.visualstudio.com/items?itemName=frigga.code0). Open this repository in **VS Code**, sign in with Frigga, add **EventRelay** to your team graph, and wait for indexing to finish.
-
-**Session guide:** [docs/CODE0-sessions.md](docs/CODE0-sessions.md) — five copy-paste prompts aligned with the flows below. Complete at least **three**; verify each outcome yourself (tests, dashboard, or curl) before submitting.
+This assessment requires the [Code0 (CodeZero) VS Code extension](https://marketplace.visualstudio.com/items?itemName=frigga.code0). Open this repository in **VS Code**, sign in with Frigga, add **EventRelay** to your team graph, and wait for indexing to finish. Use Code0 for understanding, planning, debugging, and tests, then verify results yourself.
 
 | Task | How Code0 helped | What was verified independently | Outcome |
 | --- | --- | --- | --- |
