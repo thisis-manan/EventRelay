@@ -24,12 +24,12 @@ EventRelay is a **delivery pipe**, not an incident desk. Receivers still impleme
 
 ## How it works
 
-1. **Register an endpoint** — URL, optional event-type filter, per-endpoint signing secret.
-2. **Publish an event** — `POST /api/events` with an API key (optional `Idempotency-Key`). One pending **delivery** is created per matching enabled endpoint.
-3. **Worker claims a lease** — signs the JSON body, POSTs to the endpoint, records an **attempt**.
-4. **`2xx` succeeds** — delivery marked `succeeded`. Failures schedule retry with exponential backoff and jitter; a `Retry-After` response header can override delay (capped at one hour).
-5. **Exhausted retries → `dead`** — three consecutive dead deliveries on the same endpoint **auto-pause** that endpoint.
-6. **Replay** — operator action; new `deliveryId`, `replayOfDeliveryId` points at the original.
+1. **Register an endpoint**: URL, optional event-type filter, per-endpoint signing secret.
+2. **Publish an event**: `POST /api/events` with an API key (optional `Idempotency-Key`). One pending **delivery** is created per matching enabled endpoint.
+3. **Worker claims a lease**: signs the JSON body, POSTs to the endpoint, records an **attempt**.
+4. **`2xx` succeeds**: delivery marked `succeeded`. Failures schedule retry using stepped delays (10s → 30s → 2m → 10m by default) with random wait up to each step; if the failed response includes `Retry-After`, that value is used instead (capped at one hour).
+5. **Exhausted retries → `dead`**: three consecutive dead deliveries on the same endpoint **auto-pause** that endpoint.
+6. **Replay**: operator action; new `deliveryId`, `replayOfDeliveryId` points at the original.
 
 ## Features
 
@@ -39,7 +39,7 @@ EventRelay is a **delivery pipe**, not an incident desk. Receivers still impleme
 | Fan-out by event type | One publish reaches every matching subscriber |
 | HMAC-SHA256 signatures with timestamp | Receivers can reject forged or stale POSTs |
 | Durable MongoDB queue with worker leases | Survives API restarts; expired leases are reclaimed after worker crash |
-| Exponential backoff with jitter, plus `Retry-After` | Failed receivers recover; 429/503 backpressure is honored |
+| Stepped backoff with jitter, plus `Retry-After` | Failed receivers recover; any non-2xx may honor `Retry-After` when present (demo mode uses `429`) |
 | Attempt history: status, latency, error, response snippet | Operators see why a delivery failed |
 | Dead status and replay as a new delivery | Permanent failures stay visible and can be resent without rewriting history |
 | Test delivery to one endpoint | Verify URL and secret before live traffic |
@@ -132,7 +132,7 @@ stateDiagram-v2
   retrying --> delivering: nextAttemptAt due
   retrying --> dead: Max attempts exhausted
   delivering --> dead: Max attempts exhausted
-  dead --> pending: Operator replay (new deliveryId)
+  dead --> pending: Replay creates new delivery row
   pending --> cancelled: Endpoint disabled/deleted
   retrying --> cancelled: Endpoint disabled/deleted
 ```
@@ -212,10 +212,10 @@ npm run dev
 ### Quick evaluation (~5 minutes)
 
 1. **Register** at the dashboard with a valid email (e.g. `you@example.com`) and password. Copy the API key from **Settings**.
-2. **Endpoints** — click **Success** under demo receiver shortcuts, then **Test endpoint**. Confirm a **succeeded** delivery on Overview.
+2. **Endpoints**: click **Success** under demo receiver shortcuts, then **Test endpoint**. Confirm a **succeeded** delivery on Overview.
 3. Click **Fail**, **Events** → **Send event** (`demo.ping`). Wait until the delivery is **dead** (five attempts).
 4. **Success** again → open the dead delivery → **Replay delivery** → new ID with **Replay of** link.
-5. `npm test` — 13 integration tests.
+5. `npm test`: 13 integration tests.
 
 ## Screenshots
 
@@ -265,8 +265,8 @@ Dashboard routes require **JWT** unless noted. Ingest uses **API key**.
 
 | Method | Path | Auth | Purpose |
 | --- | --- | --- | --- |
-| `POST` | `/api/auth/register` | — | Create account; returns JWT + API key (once) |
-| `POST` | `/api/auth/login` | — | Dashboard session |
+| `POST` | `/api/auth/register` | (none) | Create account; returns JWT + API key (once) |
+| `POST` | `/api/auth/login` | (none) | Dashboard session |
 | `GET` | `/api/auth/me` | JWT | Current user |
 | `POST` | `/api/auth/api-key/rotate` | JWT | Rotate ingest key |
 | `GET/POST/PATCH/DELETE` | `/api/endpoints` … | JWT | CRUD, enable/disable, test delivery |
@@ -276,18 +276,18 @@ Dashboard routes require **JWT** unless noted. Ingest uses **API key**.
 | `GET` | `/api/deliveries` … | JWT | List / get deliveries + attempts |
 | `POST` | `/api/deliveries/:id/replay` | JWT | Replay dead delivery (new id) |
 | `GET` | `/api/stats` | JWT | Overview counters |
-| `POST` | `/demo/receiver/{success\|fail\|timeout\|retry-after}/:id` | — | Built-in receiver (local demos) |
-| `GET` | `/livez`, `/readyz` | — | Health checks |
+| `POST` | `/demo/receiver/{success\|fail\|timeout\|retry-after}/:id` | (none) | Built-in receiver (local demos) |
+| `GET` | `/livez`, `/readyz` | (none) | Health checks |
 
 Errors return JSON: `{ error: { code, message, … } }`.
 
 ## Engineering decisions
 
-- **At-least-once, not exactly-once** — A timeout after a late `200` can duplicate a POST. Receivers dedupe on `X-EventRelay-Id`.
-- **MongoDB leases instead of Redis** — Fewer moving parts for v1; reclaim via claim query on expired `delivering` rows.
-- **Replay is not retry** — Retry preserves `deliveryId`; replay is operator-driven with a new id and `replayOfDeliveryId`.
-- **Auto-pause after repeated dead deliveries** — Transient errors still retry; chronic failure pauses the endpoint until re-enabled.
-- **SSRF-aware registration** — Production blocks private/loopback endpoint URLs; development allows localhost for demo flows.
+- **At-least-once, not exactly-once**: A timeout after a late `200` can duplicate a POST. Receivers dedupe on `X-EventRelay-Id`.
+- **MongoDB leases instead of Redis**: Fewer moving parts for v1; reclaim via claim query on expired `delivering` rows.
+- **Replay is not retry**: Retry preserves `deliveryId`; replay is operator-driven with a new id and `replayOfDeliveryId`.
+- **Auto-pause after repeated dead deliveries**: Transient errors still retry; chronic failure pauses the endpoint until re-enabled.
+- **SSRF-aware registration**: Production blocks private/loopback endpoint URLs; development allows localhost for demo flows.
 
 ## Tests
 
@@ -300,10 +300,10 @@ Covers auth, tenant isolation, validation, idempotency, fan-out, HMAC rejection,
 ## Known limitations
 
 - Delivery is at-least-once; late responses after timeout can duplicate POSTs.
-- Single MongoDB deployment — not a distributed message broker.
+- Single MongoDB deployment, not a distributed message broker.
 - JWT stored in `localStorage` (XSS surface).
 - Endpoint signing secrets are readable by the owner; not envelope-encrypted at rest.
-- List endpoints capped at 50 rows per query.
+- Event, delivery, and endpoint list APIs return at most 50 rows per query.
 - Redis, per-endpoint retry policies, and circuit breakers are out of scope.
 
 ## Code0
@@ -315,5 +315,9 @@ This assessment used the [Code0 (CodeZero) VS Code extension](https://marketplac
 | Trace ingest to worker | Traced `POST /api/events`: `requireApiKey` → `ingestSchema` → `ingestEvent` → `Event.create` → `ensureDeliveries` (pending rows); separate worker process claims via `claim.ts` / `deliver.ts`. | `curl` or dashboard publish; watched delivery `pending` → `delivering` → `succeeded`. | API responds **202** with `{ event, deliveries }` before the HTTPS POST to the receiver runs. |
 | Plan lease reclaim and replay | Compared crash-mid-POST vs exhausted retries; mapped reclaim to `claim.ts` and replay to new `deliveryId` + `replayOfDeliveryId`. | `npm test` (lines 177–224 in `api.test.ts`); UI replay on a dead delivery. | Expired leases are reclaimed; replay leaves the original `dead`. |
 | Review event and endpoint APIs | Traced JWT vs API-key auth, `userId` isolation, and Zod schemas in `routes/endpoints.ts` and `routes/events.ts`. | Supertest isolation cases; manual **Test endpoint** from the desk. | Wrong-tenant access fails; validation errors are consistent. |
-| Debug failed retry and Retry-After | Traced demo `/fail` into attempt records and Retry-After handling in the worker retry path. | Attempt tape on dead delivery; demo **Fail** and **Retry-After** modes. | Five failures → `dead`; `429` honors `Retry-After`. |
+| Debug failed retry and Retry-After | Traced demo `/fail` into attempt records and Retry-After handling in the worker retry path. | Attempt tape on dead delivery; demo **Fail** and **Retry-After** modes. | Five failures → `dead`; `Retry-After` on failure overrides stepped delay. |
 | Idempotency and auto-pause | Read `Idempotency-Key` handling and consecutive-dead pause logic in services. | `npm test`; duplicate ingest with same idempotency key. | Duplicate ingest returns same event; three dead deliveries pause endpoint. |
+
+![Code0 session: JWT vs API key, tenant isolation, and Zod validation locations](docs/screenshots/code0-auth-review.png)
+
+*Example Code0 session for **Review event and endpoint APIs** (row 3 above), cross-checked with Supertest and the dashboard.*

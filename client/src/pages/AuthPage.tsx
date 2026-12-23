@@ -48,19 +48,22 @@ export function AuthPage() {
       <h1>
         Event<span>Relay</span>
       </h1>
-      <p>Store the event, sign the POST, retry until the receiver answers or the delivery dies.</p>
+      <p>
+        Publish once. EventRelay fans out to your endpoints, signs each POST, and retries failures with backoff. Follow
+        every attempt in the desk and replay dead deliveries when the receiver is ready.
+      </p>
       <ol className="auth-steps">
         <li>
           <b>01</b>
-          <span>Publish once. EventRelay stores the payload.</span>
+          <span>Ingest an event. We store it and queue one delivery per matching endpoint.</span>
         </li>
         <li>
           <b>02</b>
-          <span>Each matching endpoint gets a signed POST.</span>
+          <span>The worker POSTs with a signature your app can verify.</span>
         </li>
         <li>
           <b>03</b>
-          <span>Failures retry. Dead deliveries can be replayed.</span>
+          <span>Inspect attempts on failure; replay stays separate from automatic retry.</span>
         </li>
       </ol>
     </aside>
@@ -73,7 +76,10 @@ export function AuthPage() {
         <div className="auth-panel">
           <div className="block auth-card stack">
             <h2 className="page-title">Save this API key</h2>
-            <p className="lede">EventRelay shows the ingest key once. Store it before opening the desk.</p>
+            <p className="lede">
+              Copy this ingest key now. We only show it once. You’ll need it for{" "}
+              <code className="mono">POST /api/events</code>.
+            </p>
             <CopyValue value={apiKey} />
             <button className="btn" type="button" onClick={() => navigate("/")}>
               <ArrowRight size={iconSize.action} strokeWidth={iconStroke} aria-hidden />
@@ -91,13 +97,17 @@ export function AuthPage() {
       <div className="auth-panel">
         <form className="block auth-card form" onSubmit={onSubmit}>
           <h2 className="page-title">{mode === "login" ? "Log in" : "Create account"}</h2>
-          <p className="lede">Publish events, watch attempts, and replay a dead delivery.</p>
+          <p className="lede">
+            {mode === "login"
+              ? "Sign in to open the delivery desk."
+              : "Create an account to register endpoints and publish events."}
+          </p>
           {error ? <div className="error">{error}</div> : null}
           <label>
             Email
             <input value={email} onChange={(e) => setEmail(e.target.value)} type="email" required autoComplete="email" />
           </label>
-          {mode === "register" ? <p className="hint">Use a full address, e.g. you@example.com.</p> : null}
+          {mode === "register" ? <p className="hint">Use a real-looking address (e.g. you@example.com).</p> : null}
           <label>
             Password
             <input
@@ -109,7 +119,7 @@ export function AuthPage() {
               autoComplete={mode === "login" ? "current-password" : "new-password"}
             />
           </label>
-          {mode === "register" ? <p className="hint">At least 8 characters.</p> : null}
+          {mode === "register" ? <p className="hint">Minimum 8 characters.</p> : null}
           <button className="btn" disabled={busy} type="submit">
             {mode === "login" ? (
               <LogIn size={iconSize.action} strokeWidth={iconStroke} aria-hidden />

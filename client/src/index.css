@@ -1,5 +1,5 @@
 :root {
-  /* Scheme 20 — Frigga clean */
+  /* Scheme 20: Frigga clean */
   --rail: #0b2248;
   --rail-text: #f8fafc;
   --rail-mute: #94a3b8;
@@ -117,9 +117,18 @@ code, .mono, pre { font-family: "IBM Plex Mono", monospace; }
 .page-head {
   display: flex;
   justify-content: space-between;
-  gap: 16px;
-  align-items: end;
+  gap: 16px 24px;
+  align-items: flex-start;
   flex-wrap: wrap;
+}
+
+.page-head .lede {
+  margin-bottom: 0;
+}
+
+.page-head > .row {
+  flex-shrink: 0;
+  padding-top: 0.15rem;
 }
 
 .page-title {
@@ -138,7 +147,20 @@ code, .mono, pre { font-family: "IBM Plex Mono", monospace; }
 }
 
 .lede, .muted { color: var(--mute); }
-.lede { margin: 0 0 22px; max-width: 62ch; }
+.lede {
+  margin: 0 0 22px;
+  max-width: 62ch;
+  line-height: 1.55;
+  font-size: 1.02rem;
+}
+.page-intro {
+  margin: 8px 0 0;
+  max-width: 62ch;
+  color: var(--mute);
+  line-height: 1.5;
+  font-size: 0.95rem;
+}
+.page-intro.flush { margin-top: 0; }
 .hint { margin: -4px 0 0; color: var(--mute); font-size: 0.86rem; font-weight: 400; }
 
 .stack { display: grid; gap: 18px; }
@@ -433,28 +455,39 @@ input:focus, textarea:focus {
 }
 
 .auth-brand h1 span { color: var(--signal); }
-.auth-brand p { margin: 0; max-width: 34ch; color: var(--rail-mute); }
+
+.auth-brand > p {
+  margin: 0;
+  max-width: 42ch;
+  color: var(--rail-mute);
+  line-height: 1.55;
+}
 
 .auth-steps {
   display: grid;
-  gap: 10px;
-  margin: 18px 0 0;
+  gap: 12px;
+  margin: 20px 0 0;
   padding: 0;
   list-style: none;
-  max-width: 36ch;
+  max-width: 42ch;
 }
 
 .auth-steps li {
   display: grid;
-  grid-template-columns: 28px 1fr;
-  gap: 10px;
+  grid-template-columns: 2rem 1fr;
+  gap: 12px;
+  align-items: start;
   color: var(--rail-mute);
+  line-height: 1.45;
 }
 
 .auth-steps b {
   color: var(--signal-soft);
   font-family: "IBM Plex Mono", monospace;
   font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  padding-top: 1px;
 }
 
 .auth-panel {
@@ -466,15 +499,20 @@ input:focus, textarea:focus {
 
 .auth-card { width: min(420px, 100%); }
 .auth-card > .btn,
-.auth-card.form .btn { width: 100%; }
+.auth-card.form .btn { width: 100%; justify-self: stretch; }
+.auth-card.form {
+  display: grid;
+  gap: 12px;
+}
 .auth-switch {
   background: none;
   border: 0;
   color: var(--signal);
-  padding: 0;
+  padding: 4px 0 0;
   cursor: pointer;
   text-align: left;
   width: max-content;
+  justify-self: start;
 }
 
 .error {
@@ -498,6 +536,30 @@ input:focus, textarea:focus {
 .delivery-head-meta {
   margin-top: 6px;
   gap: 10px 18px;
+  align-items: center;
+}
+
+.delivery-head-meta a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--signal);
+  text-decoration: none;
+  font-size: 0.92rem;
+}
+
+.delivery-head-meta a:hover {
+  text-decoration: underline;
+}
+
+.delivery-header .event-id {
+  margin: 6px 0 0;
+  font-size: 0.88rem;
+  color: var(--mute);
+}
+
+.delivery-header .page-intro {
+  margin-top: 10px;
 }
 
 .attempt-list {
@@ -546,7 +608,7 @@ input:focus, textarea:focus {
   font-size: 0.82rem;
   line-height: 1.5;
   padding: 8px 10px;
-  background: var(--bg);
+  background: var(--wall);
   border: 1px solid var(--rule);
 }
 
@@ -613,7 +675,16 @@ pre.block { overflow: auto; margin: 0; }
   .nav { margin-left: 0; width: 100%; }
   .main { width: min(1120px, calc(100% - 28px)); padding-top: 20px; }
   .auth-shell { grid-template-columns: 1fr; }
-  .auth-brand { min-height: 220px; padding: 28px; align-content: end; }
+  .auth-brand {
+    min-height: min(42vh, 320px);
+    padding: 28px 24px;
+    align-content: end;
+  }
+
+  .auth-brand > p,
+  .auth-steps {
+    max-width: none;
+  }
   .facts, .stat-grid { grid-template-columns: 1fr 1fr; }
   .desk { grid-template-columns: 1fr; }
   .desk-even { flex-direction: column; }

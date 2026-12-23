@@ -21,25 +21,26 @@ export function SettingsPage() {
       <div>
         <h2 className="page-title">Settings</h2>
         <p className="lede">
-          Your ingest key authenticates <code className="mono">POST /api/events</code>. Rotate it if it was exposed;
-          the previous key stops working immediately.
+          Manage your EventRelay API credentials. Use your ingest key to authenticate event publishing from your
+          applications (<code className="mono">POST /api/events</code>). Rotate compromised keys instantly. The previous key
+          stops working immediately.
         </p>
       </div>
       <div className="block stack">
         <dl className="facts">
           <div>
             <dt>Signed in as</dt>
-            <dd>{me.data?.user.email ?? "—"}</dd>
+            <dd>{me.data?.user.email ?? "-"}</dd>
           </div>
           <div>
             <dt>Current key prefix</dt>
-            <dd className="mono">{me.data?.user.apiKeyPrefix ?? "—"}</dd>
+            <dd className="mono">{me.data?.user.apiKeyPrefix ?? "-"}</dd>
           </div>
         </dl>
         {error ? <div className="error">{error}</div> : null}
         {apiKey ? (
           <div>
-            <p className="lede">New key, shown once. Copy it before you leave this page.</p>
+            <p className="lede">New key below. Copy it before you leave. The previous key is already invalid.</p>
             <CopyValue value={apiKey} />
           </div>
         ) : null}

@@ -59,7 +59,11 @@ export function EventsPage() {
     <section className="stack">
       <div>
         <h2 className="page-title">Events</h2>
-        <p className="lede">Send from this desk or from POST /api/events with your API key. Matching endpoints get a delivery.</p>
+        <p className="lede">
+          Publish events to your registered endpoints. Send test events from the dashboard or integrate your application
+          with <code className="mono">POST /api/events</code> and your ingest key. EventRelay routes each event to matching,
+          enabled endpoints and tracks every resulting delivery.
+        </p>
       </div>
       <div className="desk">
         <div className="block">
@@ -145,19 +149,22 @@ export function EventDetailPage({ id }: { id: string }) {
 
   return (
     <section className="stack">
-      <div>
+      <div className="delivery-header">
         <Link className="back-link" to="/events">
           <ArrowLeft size={iconSize.action} strokeWidth={iconStroke} aria-hidden />
           Back to events
         </Link>
         <h2 className="page-title">{detail.data?.event.type}</h2>
-        <p className="mono">{detail.data?.event.id}</p>
+        <p className="mono event-id">{detail.data?.event.id}</p>
+        <p className="page-intro">
+          Fan-out for this event: one delivery row per endpoint that matched when it was published.
+        </p>
       </div>
       <pre className="block">{JSON.stringify(detail.data?.event.payload, null, 2)}</pre>
       <div className="block">
         <h3>Deliveries</h3>
         {detail.data?.deliveries.length === 0 ? (
-          <p>No matching enabled endpoints received this event.</p>
+          <p className="muted">No enabled endpoints matched this type, so nothing was queued.</p>
         ) : (
           <table className="table">
             <thead>

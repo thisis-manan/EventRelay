@@ -50,7 +50,7 @@ export function DeliveryDetailPage({ id }: { id: string }) {
 
   return (
     <section className="stack">
-      <div>
+      <div className="delivery-header">
         <Link className="back-link" to="/">
           <ArrowLeft size={iconSize.action} strokeWidth={iconStroke} aria-hidden />
           Back to deliveries
@@ -63,6 +63,10 @@ export function DeliveryDetailPage({ id }: { id: string }) {
             Open event
           </Link>
         </div>
+        <p className="page-intro">
+          One signed HTTPS POST to your endpoint. Below is what the worker saw on each try: status, timing, and a short
+          response snippet.
+        </p>
       </div>
       <div className="block stack">
         <dl className="facts">
@@ -74,23 +78,28 @@ export function DeliveryDetailPage({ id }: { id: string }) {
           </div>
           <div>
             <dt>Last status</dt>
-            <dd>{delivery.lastStatusCode ?? "—"}</dd>
+            <dd>{delivery.lastStatusCode ?? "-"}</dd>
           </div>
           <div>
             <dt>Last latency</dt>
-            <dd>{delivery.lastLatencyMs ?? "—"} ms</dd>
+            <dd>{delivery.lastLatencyMs ?? "-"} ms</dd>
           </div>
           <div>
             <dt>Last error</dt>
-            <dd>{delivery.lastError ?? "—"}</dd>
+            <dd>{delivery.lastError ?? "-"}</dd>
           </div>
         </dl>
         {delivery.replayOfDeliveryId ? (
-          <p>
+          <p className="muted">
             Replay of{" "}
             <Link className="mono" to={`/deliveries/${delivery.replayOfDeliveryId}`}>
               {delivery.replayOfDeliveryId}
             </Link>
+          </p>
+        ) : null}
+        {delivery.status === "dead" ? (
+          <p className="page-intro flush">
+            Replay starts a new delivery. This dead one stays in the log for audit.
           </p>
         ) : null}
         {delivery.status === "dead" ? (
@@ -102,9 +111,9 @@ export function DeliveryDetailPage({ id }: { id: string }) {
         {replay.error ? <div className="error">{(replay.error as Error).message}</div> : null}
       </div>
       <div className="block">
-        <h3>Attempt tape</h3>
+        <h3>Attempts</h3>
         {detail.data?.attempts.length === 0 ? (
-          <p>No attempts yet. The worker will pick this up shortly.</p>
+          <p className="muted">Waiting for the worker. This delivery should appear in the queue shortly.</p>
         ) : (
           <ol className="attempt-list">
             {detail.data?.attempts.map((attempt) => (
@@ -114,11 +123,11 @@ export function DeliveryDetailPage({ id }: { id: string }) {
                   <span className="sep" aria-hidden>
                     ·
                   </span>
-                  <span>HTTP {attempt.statusCode ?? "—"}</span>
+                  <span>HTTP {attempt.statusCode ?? "-"}</span>
                   <span className="sep" aria-hidden>
                     ·
                   </span>
-                  <span>{attempt.latencyMs != null ? `${attempt.latencyMs} ms` : "—"}</span>
+                  <span>{attempt.latencyMs != null ? `${attempt.latencyMs} ms` : "-"}</span>
                   <span className="sep" aria-hidden>
                     ·
                   </span>

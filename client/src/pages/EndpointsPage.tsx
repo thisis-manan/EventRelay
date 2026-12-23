@@ -41,7 +41,7 @@ export function EndpointsPage() {
       }),
     onSuccess: async (result) => {
       setError("");
-      setNotice("Endpoint created. Send a test delivery or publish an event.");
+      setNotice("Endpoint saved. Send a test delivery or publish an event from Events.");
       if (url.includes("ENDPOINT_ID")) {
         const demoUrl = url.replace("ENDPOINT_ID", result.endpoint.id);
         await api(`/api/endpoints/${result.endpoint.id}`, {
@@ -107,7 +107,7 @@ export function EndpointsPage() {
                 <span className={`chip ${endpoint.enabled ? "live" : "bad"}`}>
                   {endpoint.enabled ? "enabled" : "paused"}
                 </span>
-                <span className="chip">Last status: {endpoint.lastStatusCode ?? "—"}</span>
+                <span className="chip">Last status: {endpoint.lastStatusCode ?? "-"}</span>
                 <span className="chip">Dead streak: {endpoint.consecutiveDeadCount}</span>
                 <span className={`chip${endpoint.lastSuccessAt ? " ok" : ""}`}>
                   Success: {formatWhen(endpoint.lastSuccessAt)}
@@ -188,7 +188,7 @@ export function EndpointsPage() {
         Event types
         <input value={eventTypes} onChange={(e) => setEventTypes(e.target.value)} />
       </label>
-      <p className="hint">Comma separated. Leave blank to receive every event.</p>
+      <p className="hint">Comma-separated types. Leave blank to receive every event type.</p>
       <button className="btn" type="submit" disabled={create.isPending}>
         <Plus size={iconSize.action} strokeWidth={iconStroke} aria-hidden />
         Create endpoint
@@ -201,8 +201,8 @@ export function EndpointsPage() {
       <div>
         <h2 className="page-title">Endpoints</h2>
         <p className="lede">
-          Register a URL, send one test delivery, and pause a receiver that keeps dying. Three consecutive dead
-          deliveries auto-pause the endpoint.
+          Register webhook destinations, configure event subscriptions, and monitor receiver health. Test endpoints,
+          inspect failures, and automatically pause unreliable receivers after three consecutive dead deliveries.
         </p>
       </div>
       <div className="desk desk-even">

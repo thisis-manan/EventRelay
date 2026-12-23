@@ -35,7 +35,10 @@ export function OverviewPage() {
       <div className="page-head">
         <div>
           <h2 className="page-title">Deliveries</h2>
-          <p className="lede">Watch each signed POST leave the queue, retry, or die. Counts refresh while work is in flight.</p>
+          <p className="lede">
+            Track every delivery, inspect failures, and replay dead deliveries when endpoints recover. Monitor webhook
+            activity and delivery health in real time. The desk polls while work is in flight.
+          </p>
         </div>
         <div className="row">
           <Link className="btn secondary" to="/endpoints">
@@ -55,28 +58,28 @@ export function OverviewPage() {
             <Layers size={15} strokeWidth={iconStroke} aria-hidden />
             <span>Deliveries</span>
           </div>
-          <b>{stats.data?.deliveries ?? "—"}</b>
+          <b>{stats.data?.deliveries ?? "-"}</b>
         </div>
         <div className="stat ok">
           <div className="stat-head">
             <CheckCircle2 size={15} strokeWidth={iconStroke} aria-hidden />
             <span>Succeeded</span>
           </div>
-          <b>{stats.data?.succeeded ?? "—"}</b>
+          <b>{stats.data?.succeeded ?? "-"}</b>
         </div>
         <div className="stat live">
           <div className="stat-head">
             <Loader size={15} strokeWidth={iconStroke} aria-hidden />
             <span>In flight</span>
           </div>
-          <b>{stats.data?.inFlight ?? "—"}</b>
+          <b>{stats.data?.inFlight ?? "-"}</b>
         </div>
         <div className="stat bad">
           <div className="stat-head">
             <CircleX size={15} strokeWidth={iconStroke} aria-hidden />
             <span>Dead</span>
           </div>
-          <b>{stats.data?.dead ?? "—"}</b>
+          <b>{stats.data?.dead ?? "-"}</b>
         </div>
       </div>
       <div className="block">
@@ -125,7 +128,7 @@ export function OverviewPage() {
                   <td>
                     {delivery.attemptCount}/{delivery.maxAttempts}
                   </td>
-                  <td>{delivery.lastError ?? "—"}</td>
+                  <td>{delivery.lastError ?? "-"}</td>
                   <td>{formatWhen(delivery.createdAt)}</td>
                 </tr>
               ))}

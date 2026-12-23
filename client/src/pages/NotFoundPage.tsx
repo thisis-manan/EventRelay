@@ -7,7 +7,7 @@ export function NotFoundPage() {
   return (
     <section className="stack">
       <h2 className="page-title">Page not found</h2>
-      <p className="lede">That route is not part of the desk. Head back to deliveries or log in again.</p>
+      <p className="lede">That page isn’t part of the desk. Head back to deliveries or sign in again.</p>
       <div className="row">
         <Link className="btn" to="/">
           Open deliveries
