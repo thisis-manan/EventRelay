@@ -37,3 +37,5 @@ export const REQUEST_TIMEOUT_MS = 8000;
 export const LEASE_MS = 15000;
 export const MAX_ATTEMPTS = 5;
 export const SIGNATURE_TOLERANCE_SEC = 300;
+export const AUTO_PAUSE_DEAD_THRESHOLD = 3;
+export const RETRY_AFTER_MAX_MS = 60 * 60 * 1000;

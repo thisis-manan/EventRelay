@@ -11,6 +11,7 @@ import {
   setEndpointEnabled,
   updateEndpoint
 } from "../services/endpointService.js";
+import { enqueueEndpointTest, serializeDelivery, serializeEvent } from "../services/eventService.js";
 
 const createSchema = z.object({
   url: z.string().min(1),
@@ -55,6 +56,18 @@ endpointsRouter.patch("/:id", validate(idSchema, "params"), validate(updateSchem
   try {
     const endpoint = await updateEndpoint(req.user!._id.toString(), String(req.params.id), req.body);
     res.json({ endpoint: serializeEndpoint(endpoint) });
+  } catch (error) {
+    next(error);
+  }
+});
+
+endpointsRouter.post("/:id/test", validate(idSchema, "params"), async (req, res, next) => {
+  try {
+    const result = await enqueueEndpointTest(req.user!._id.toString(), String(req.params.id));
+    res.status(202).json({
+      event: serializeEvent(result.event),
+      delivery: serializeDelivery(result.delivery)
+    });
   } catch (error) {
     next(error);
   }

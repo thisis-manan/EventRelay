@@ -4,7 +4,11 @@ import { verifySignature } from "../utils/hmac.js";
 
 export const demoRouter = Router();
 
-async function handleDemo(req: Request, res: Response, mode: "success" | "fail" | "timeout") {
+async function handleDemo(
+  req: Request,
+  res: Response,
+  mode: "success" | "fail" | "timeout" | "retry-after"
+) {
   const endpoint = await Endpoint.findById(req.params.endpointId);
   if (!endpoint) {
     res.status(404).json({ error: { code: "NOT_FOUND", message: "Endpoint not found", details: [] } });
@@ -37,6 +41,12 @@ async function handleDemo(req: Request, res: Response, mode: "success" | "fail" 
     return;
   }
 
+  if (mode === "retry-after") {
+    res.setHeader("Retry-After", "3");
+    res.status(429).json({ ok: false, mode, retryAfterSeconds: 3 });
+    return;
+  }
+
   res.status(200).json({ ok: true, mode });
 }
 
@@ -48,4 +58,7 @@ demoRouter.post("/receiver/fail/:endpointId", (req, res, next) => {
 });
 demoRouter.post("/receiver/timeout/:endpointId", (req, res, next) => {
   handleDemo(req, res, "timeout").catch(next);
+});
+demoRouter.post("/receiver/retry-after/:endpointId", (req, res, next) => {
+  handleDemo(req, res, "retry-after").catch(next);
 });

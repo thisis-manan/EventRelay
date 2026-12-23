@@ -1,15 +1,22 @@
 import { FormEvent, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { ArrowLeft, Inbox, Send } from "lucide-react";
 import { Link } from "react-router-dom";
 import { api } from "../api/client";
 import type { Delivery, EventRecord } from "../api/types";
 import { StatusBadge } from "../components/StatusBadge";
+import { iconSize, iconStroke } from "../components/Icon";
+import { LoadingLine } from "../components/LoadingLine";
+import { usePageTitle } from "../hooks/usePageTitle";
+import { formatWhen, shortId } from "../lib/format";
 
 export function EventsPage() {
+  usePageTitle("Events");
   const queryClient = useQueryClient();
   const [type, setType] = useState("demo.ping");
-  const [payload, setPayload] = useState('{"hello":"relay"}');
+  const [payload, setPayload] = useState('{\n  "hello": "relay"\n}');
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
 
   const events = useQuery({
     queryKey: ["events"],
@@ -23,8 +30,14 @@ export function EventsPage() {
         method: "POST",
         body: JSON.stringify({ type, payload: JSON.parse(payload) })
       }),
-    onSuccess: async () => {
+    onSuccess: async (result) => {
       setError("");
+      const n = result.deliveries.length;
+      setNotice(
+        n === 0
+          ? "Event stored. No enabled endpoints matched this type."
+          : `Event published. ${n} ${n === 1 ? "delivery" : "deliveries"} queued.`
+      );
       await queryClient.invalidateQueries({ queryKey: ["events"] });
       await queryClient.invalidateQueries({ queryKey: ["deliveries"] });
     },
@@ -35,6 +48,7 @@ export function EventsPage() {
     event.preventDefault();
     try {
       JSON.parse(payload);
+      setNotice("");
       send.mutate();
     } catch {
       setError("Payload must be valid JSON");
@@ -42,58 +56,71 @@ export function EventsPage() {
   }
 
   return (
-    <section className="grid">
+    <section className="stack">
       <div>
         <h2 className="page-title">Events</h2>
-        <p className="muted">Publish from the desk or from `POST /api/events` with your API key.</p>
+        <p className="lede">Send from this desk or from POST /api/events with your API key. Matching endpoints get a delivery.</p>
       </div>
-      <form className="card form" onSubmit={onSubmit}>
-        {error ? <div className="error">{error}</div> : null}
-        <label>
-          Type
-          <input value={type} onChange={(e) => setType(e.target.value)} required />
-        </label>
-        <label>
-          Payload
-          <textarea rows={5} value={payload} onChange={(e) => setPayload(e.target.value)} />
-        </label>
-        <button className="btn copper" type="submit" disabled={send.isPending}>
-          Send event
-        </button>
-      </form>
-      <div className="card">
-        {events.data?.events.length === 0 ? (
-          <div className="empty">No events yet. Send one to create deliveries.</div>
-        ) : (
-          <table className="table">
-            <thead>
-              <tr>
-                <th>Event</th>
-                <th>Type</th>
-                <th>Created</th>
-              </tr>
-            </thead>
-            <tbody>
-              {events.data?.events.map((event) => (
-                <tr key={event.id}>
-                  <td>
-                    <Link className="mono" to={`/events/${event.id}`}>
-                      {event.id}
-                    </Link>
-                  </td>
-                  <td>{event.type}</td>
-                  <td>{new Date(event.createdAt).toLocaleString()}</td>
+      <div className="desk">
+        <div className="block">
+          <h3>Published events</h3>
+          {events.isLoading ? <LoadingLine label="Loading events…" /> : null}
+          {events.error ? <div className="error">{(events.error as Error).message}</div> : null}
+          {!events.isLoading && (events.data?.events.length ?? 0) === 0 ? (
+            <div className="empty">
+              <Inbox className="empty-icon" strokeWidth={iconStroke} aria-hidden />
+              <p>No events yet. Send one to create deliveries.</p>
+            </div>
+          ) : null}
+          {!events.isLoading && (events.data?.events.length ?? 0) > 0 ? (
+            <table className="table">
+              <thead>
+                <tr>
+                  <th>Event</th>
+                  <th>Type</th>
+                  <th>Created</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
+              </thead>
+              <tbody>
+                {events.data?.events.map((event) => (
+                  <tr key={event.id}>
+                    <td>
+                      <Link className="mono" to={`/events/${event.id}`} title={event.id}>
+                        {shortId(event.id)}
+                      </Link>
+                    </td>
+                    <td>{event.type}</td>
+                    <td>{formatWhen(event.createdAt)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          ) : null}
+        </div>
+        <form className="block form" onSubmit={onSubmit}>
+          <h3>Send event</h3>
+          {notice ? <div className="notice">{notice}</div> : null}
+          {error ? <div className="error">{error}</div> : null}
+          <label>
+            Type
+            <input value={type} onChange={(e) => setType(e.target.value)} required />
+          </label>
+          <label>
+            Payload
+            <textarea rows={8} value={payload} onChange={(e) => setPayload(e.target.value)} />
+          </label>
+          <button className="btn signal" type="submit" disabled={send.isPending}>
+            <Send size={iconSize.action} strokeWidth={iconStroke} aria-hidden />
+            Send event
+          </button>
+        </form>
       </div>
     </section>
   );
 }
 
 export function EventDetailPage({ id }: { id: string }) {
+  usePageTitle("Event");
   const detail = useQuery({
     queryKey: ["event", id],
     queryFn: () => api<{ event: EventRecord; deliveries: Delivery[] }>(`/api/events/${id}`),
@@ -103,17 +130,31 @@ export function EventDetailPage({ id }: { id: string }) {
     }
   });
 
-  if (detail.isLoading) return <p>Loading event…</p>;
-  if (detail.error) return <div className="error">{(detail.error as Error).message}</div>;
+  if (detail.isLoading) return <LoadingLine label="Loading event…" />;
+  if (detail.error) {
+    return (
+      <section className="stack">
+        <div className="error">{(detail.error as Error).message}</div>
+        <Link className="back-link" to="/events">
+          <ArrowLeft size={iconSize.action} strokeWidth={iconStroke} aria-hidden />
+          Back to events
+        </Link>
+      </section>
+    );
+  }
 
   return (
-    <section className="grid">
+    <section className="stack">
       <div>
+        <Link className="back-link" to="/events">
+          <ArrowLeft size={iconSize.action} strokeWidth={iconStroke} aria-hidden />
+          Back to events
+        </Link>
         <h2 className="page-title">{detail.data?.event.type}</h2>
         <p className="mono">{detail.data?.event.id}</p>
       </div>
-      <pre className="card">{JSON.stringify(detail.data?.event.payload, null, 2)}</pre>
-      <div className="card">
+      <pre className="block">{JSON.stringify(detail.data?.event.payload, null, 2)}</pre>
+      <div className="block">
         <h3>Deliveries</h3>
         {detail.data?.deliveries.length === 0 ? (
           <p>No matching enabled endpoints received this event.</p>
@@ -130,8 +171,8 @@ export function EventDetailPage({ id }: { id: string }) {
               {detail.data?.deliveries.map((delivery) => (
                 <tr key={delivery.deliveryId}>
                   <td>
-                    <Link className="mono" to={`/deliveries/${delivery.deliveryId}`}>
-                      {delivery.deliveryId}
+                    <Link className="mono" to={`/deliveries/${delivery.deliveryId}`} title={delivery.deliveryId}>
+                      {shortId(delivery.deliveryId)}
                     </Link>
                   </td>
                   <td>

@@ -11,6 +11,11 @@ export type Endpoint = {
   secret: string;
   eventTypes: string[];
   enabled: boolean;
+  disabledReason: string | null;
+  consecutiveDeadCount: number;
+  lastSuccessAt: string | null;
+  lastFailureAt: string | null;
+  lastStatusCode: number | null;
   createdAt: string;
 };
 

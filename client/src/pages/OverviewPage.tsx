@@ -1,10 +1,24 @@
 import { useQuery } from "@tanstack/react-query";
+import {
+  CheckCircle2,
+  CircleX,
+  Inbox,
+  Layers,
+  Loader,
+  Radio,
+  Send
+} from "lucide-react";
 import { Link } from "react-router-dom";
 import { api } from "../api/client";
 import type { Delivery, Stats } from "../api/types";
 import { StatusBadge } from "../components/StatusBadge";
+import { iconSize, iconStroke } from "../components/Icon";
+import { LoadingLine } from "../components/LoadingLine";
+import { usePageTitle } from "../hooks/usePageTitle";
+import { formatWhen, shortId } from "../lib/format";
 
 export function OverviewPage() {
+  usePageTitle("Deliveries");
   const stats = useQuery({
     queryKey: ["stats"],
     queryFn: () => api<Stats>("/api/stats"),
@@ -17,38 +31,74 @@ export function OverviewPage() {
   });
 
   return (
-    <section>
-      <h2 className="page-title">Overview</h2>
-      <p className="muted">Live counts from the delivery desk. Numbers refresh while work is in flight.</p>
-      {stats.error ? <div className="error">{(stats.error as Error).message}</div> : null}
-      <div className="grid stats">
-        <div className="card stat">
-          Deliveries
-          <strong>{stats.data?.deliveries ?? "—"}</strong>
+    <section className="stack">
+      <div className="page-head">
+        <div>
+          <h2 className="page-title">Deliveries</h2>
+          <p className="lede">Watch each signed POST leave the queue, retry, or die. Counts refresh while work is in flight.</p>
         </div>
-        <div className="card stat">
-          Succeeded
-          <strong>{stats.data?.succeeded ?? "—"}</strong>
-        </div>
-        <div className="card stat">
-          In flight
-          <strong>{stats.data?.inFlight ?? "—"}</strong>
-        </div>
-        <div className="card stat">
-          Dead
-          <strong>{stats.data?.dead ?? "—"}</strong>
+        <div className="row">
+          <Link className="btn secondary" to="/endpoints">
+            <Radio size={iconSize.action} strokeWidth={iconStroke} aria-hidden />
+            Register an endpoint
+          </Link>
+          <Link className="btn" to="/events">
+            <Send size={iconSize.action} strokeWidth={iconStroke} aria-hidden />
+            Publish an event
+          </Link>
         </div>
       </div>
-      <div className="card">
-        <div className="row" style={{ justifyContent: "space-between" }}>
-          <h3>Recent deliveries</h3>
-          <Link to="/events">Send a test event</Link>
+      {stats.error ? <div className="error">{(stats.error as Error).message}</div> : null}
+      <div className="stat-grid">
+        <div className="stat">
+          <div className="stat-head">
+            <Layers size={15} strokeWidth={iconStroke} aria-hidden />
+            <span>Deliveries</span>
+          </div>
+          <b>{stats.data?.deliveries ?? "—"}</b>
         </div>
-        {deliveries.isLoading ? <p>Loading deliveries…</p> : null}
-        {deliveries.data?.deliveries.length === 0 ? (
+        <div className="stat ok">
+          <div className="stat-head">
+            <CheckCircle2 size={15} strokeWidth={iconStroke} aria-hidden />
+            <span>Succeeded</span>
+          </div>
+          <b>{stats.data?.succeeded ?? "—"}</b>
+        </div>
+        <div className="stat live">
+          <div className="stat-head">
+            <Loader size={15} strokeWidth={iconStroke} aria-hidden />
+            <span>In flight</span>
+          </div>
+          <b>{stats.data?.inFlight ?? "—"}</b>
+        </div>
+        <div className="stat bad">
+          <div className="stat-head">
+            <CircleX size={15} strokeWidth={iconStroke} aria-hidden />
+            <span>Dead</span>
+          </div>
+          <b>{stats.data?.dead ?? "—"}</b>
+        </div>
+      </div>
+      <div className="block">
+        <div className="spread">
+          <h3>Recent tape</h3>
+        </div>
+        {deliveries.isLoading ? <LoadingLine label="Loading deliveries…" /> : null}
+        {deliveries.error ? <div className="error">{(deliveries.error as Error).message}</div> : null}
+        {!deliveries.isLoading && deliveries.data?.deliveries.length === 0 ? (
           <div className="empty">
-            <p>No deliveries yet. Create an endpoint, then publish an event.</p>
-            <Link to="/endpoints">Create an endpoint</Link>
+            <Inbox className="empty-icon" strokeWidth={iconStroke} aria-hidden />
+            <p>No deliveries yet. Register an endpoint, then publish an event.</p>
+            <div className="row">
+              <Link className="btn" to="/endpoints">
+                <Radio size={iconSize.action} strokeWidth={iconStroke} aria-hidden />
+                Register an endpoint
+              </Link>
+              <Link className="btn secondary" to="/events">
+                <Send size={iconSize.action} strokeWidth={iconStroke} aria-hidden />
+                Publish an event
+              </Link>
+            </div>
           </div>
         ) : (
           <table className="table">
@@ -58,14 +108,15 @@ export function OverviewPage() {
                 <th>Status</th>
                 <th>Attempts</th>
                 <th>Last error</th>
+                <th>Created</th>
               </tr>
             </thead>
             <tbody>
               {deliveries.data?.deliveries.map((delivery) => (
                 <tr key={delivery.deliveryId}>
                   <td>
-                    <Link className="mono" to={`/deliveries/${delivery.deliveryId}`}>
-                      {delivery.deliveryId}
+                    <Link className="mono" to={`/deliveries/${delivery.deliveryId}`} title={delivery.deliveryId}>
+                      {shortId(delivery.deliveryId)}
                     </Link>
                   </td>
                   <td>
@@ -75,6 +126,7 @@ export function OverviewPage() {
                     {delivery.attemptCount}/{delivery.maxAttempts}
                   </td>
                   <td>{delivery.lastError ?? "—"}</td>
+                  <td>{formatWhen(delivery.createdAt)}</td>
                 </tr>
               ))}
             </tbody>

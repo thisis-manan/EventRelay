@@ -7,7 +7,12 @@ const endpointSchema = new Schema(
     description: { type: String, default: "" },
     secret: { type: String, required: true },
     eventTypes: { type: [String], default: [] },
-    enabled: { type: Boolean, default: true }
+    enabled: { type: Boolean, default: true },
+    disabledReason: { type: String, default: null },
+    consecutiveDeadCount: { type: Number, default: 0 },
+    lastSuccessAt: { type: Date, default: null },
+    lastFailureAt: { type: Date, default: null },
+    lastStatusCode: { type: Number, default: null }
   },
   { timestamps: true }
 );

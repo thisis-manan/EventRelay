@@ -36,6 +36,12 @@ export async function api<T>(path: string, options: RequestInit = {}): Promise<T
   }
 
   const data = await response.json().catch(() => ({}));
+  if (response.status === 401 && token) {
+    setToken(null);
+    if (!window.location.pathname.startsWith("/login")) {
+      window.location.assign("/login");
+    }
+  }
   if (!response.ok) {
     throw new ApiError(
       response.status,

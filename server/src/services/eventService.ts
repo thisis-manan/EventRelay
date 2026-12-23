@@ -76,6 +76,38 @@ export async function ingestEvent(options: {
   }
 }
 
+export async function enqueueEndpointTest(userId: string, endpointId: string) {
+  const endpoint = await Endpoint.findOne({ _id: endpointId, userId });
+  if (!endpoint) {
+    throw new AppError(404, "NOT_FOUND", "Endpoint not found");
+  }
+  if (!endpoint.enabled) {
+    throw new AppError(409, "CONFLICT", "Enable the endpoint before sending a test delivery");
+  }
+
+  const event = await Event.create({
+    userId,
+    type: "eventrelay.test",
+    payload: {
+      endpointId,
+      message: "EventRelay endpoint test"
+    }
+  });
+
+  const delivery = await Delivery.create({
+    userId,
+    eventId: event._id,
+    endpointId: endpoint._id,
+    deliveryId: createDeliveryId(),
+    status: "pending",
+    attemptCount: 0,
+    maxAttempts: MAX_ATTEMPTS,
+    nextAttemptAt: new Date()
+  });
+
+  return { event, delivery };
+}
+
 export async function listEvents(userId: string) {
   return Event.find({ userId }).sort({ createdAt: -1 }).limit(LIST_LIMIT);
 }

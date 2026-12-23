@@ -3,8 +3,9 @@ import { Delivery } from "../models/Delivery.js";
 import { DeliveryAttempt } from "../models/DeliveryAttempt.js";
 import { Endpoint } from "../models/Endpoint.js";
 import { Event } from "../models/Event.js";
+import { recordEndpointOutcome } from "../services/endpointService.js";
 import { signatureHeader } from "../utils/hmac.js";
-import { hasAttemptsLeft, nextRetryAt } from "../utils/retry.js";
+import { hasAttemptsLeft, nextAttemptAtFromFailure } from "../utils/retry.js";
 import { logger } from "../utils/logger.js";
 
 function snippet(text: string): string {
@@ -48,6 +49,7 @@ export async function processClaimedDelivery(deliveryId: string): Promise<void> 
   let statusCode: number | undefined;
   let error: string | undefined;
   let responseBodySnippet: string | undefined;
+  let retryAfterHeader: string | null = null;
 
   try {
     const response = await fetch(endpoint.url, {
@@ -64,6 +66,7 @@ export async function processClaimedDelivery(deliveryId: string): Promise<void> 
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS)
     });
     statusCode = response.status;
+    retryAfterHeader = response.headers.get("retry-after");
     responseBodySnippet = snippet(await response.text());
     if (statusCode >= 300 && statusCode < 400) {
       error = `Redirects are not followed (${statusCode})`;
@@ -101,6 +104,11 @@ export async function processClaimedDelivery(deliveryId: string): Promise<void> 
         }
       }
     );
+    await recordEndpointOutcome(endpoint._id.toString(), {
+      succeeded: true,
+      statusCode,
+      becameDead: false
+    });
     logger.info({ deliveryId: delivery.deliveryId, statusCode, latencyMs }, "delivery succeeded");
     return;
   }
@@ -112,7 +120,10 @@ export async function processClaimedDelivery(deliveryId: string): Promise<void> 
         $set: {
           status: "retrying",
           attemptCount: attemptNumber,
-          nextAttemptAt: nextRetryAt(attemptNumber),
+          nextAttemptAt: nextAttemptAtFromFailure({
+            attemptCount: attemptNumber,
+            retryAfterHeader
+          }),
           lastStatusCode: statusCode,
           lastError: error,
           lastLatencyMs: latencyMs,
@@ -121,6 +132,11 @@ export async function processClaimedDelivery(deliveryId: string): Promise<void> 
         }
       }
     );
+    await recordEndpointOutcome(endpoint._id.toString(), {
+      succeeded: false,
+      statusCode,
+      becameDead: false
+    });
     logger.warn({ deliveryId: delivery.deliveryId, error, attemptNumber }, "delivery scheduled for retry");
     return;
   }
@@ -139,5 +155,10 @@ export async function processClaimedDelivery(deliveryId: string): Promise<void> 
       }
     }
   );
+  await recordEndpointOutcome(endpoint._id.toString(), {
+    succeeded: false,
+    statusCode,
+    becameDead: true
+  });
   logger.error({ deliveryId: delivery.deliveryId, error }, "delivery moved to dead");
 }

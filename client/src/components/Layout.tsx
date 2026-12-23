@@ -1,34 +1,49 @@
-import { NavLink, Outlet, useNavigate } from "react-router-dom";
+import { Activity, LogOut, Radio, Send, Settings } from "lucide-react";
+import { Link, NavLink, Outlet, useNavigate } from "react-router-dom";
 import { setToken } from "../api/client";
+import { iconSize, iconStroke } from "./Icon";
 
 export function Layout() {
   const navigate = useNavigate();
 
   return (
     <div className="app-shell">
-      <aside className="sidebar">
+      <header className="rail">
         <h1 className="brand">
-          Event<span>Relay</span>
+          <Link to="/">
+            Event<span>Relay</span>
+          </Link>
         </h1>
-        <p>Dispatch desk for outbound webhooks.</p>
         <nav className="nav">
           <NavLink to="/" end>
+            <Activity className="nav-icon" size={iconSize.nav} strokeWidth={iconStroke} aria-hidden />
             Overview
           </NavLink>
-          <NavLink to="/endpoints">Endpoints</NavLink>
-          <NavLink to="/events">Events</NavLink>
-          <NavLink to="/settings">Settings</NavLink>
+          <NavLink to="/endpoints">
+            <Radio className="nav-icon" size={iconSize.nav} strokeWidth={iconStroke} aria-hidden />
+            Endpoints
+          </NavLink>
+          <NavLink to="/events">
+            <Send className="nav-icon" size={iconSize.nav} strokeWidth={iconStroke} aria-hidden />
+            Events
+          </NavLink>
+          <NavLink to="/settings">
+            <Settings className="nav-icon" size={iconSize.nav} strokeWidth={iconStroke} aria-hidden />
+            Settings
+          </NavLink>
           <button
+            className="nav-logout"
             type="button"
             onClick={() => {
               setToken(null);
               navigate("/login");
             }}
           >
+            <LogOut className="nav-icon" size={iconSize.nav} strokeWidth={iconStroke} aria-hidden />
             Log out
           </button>
         </nav>
-      </aside>
+      </header>
       <main className="main">
         <Outlet />
       </main>

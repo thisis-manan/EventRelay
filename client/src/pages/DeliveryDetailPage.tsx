@@ -1,10 +1,16 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { ArrowLeft, FileJson, RotateCcw } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { api } from "../api/client";
 import type { Attempt, Delivery } from "../api/types";
 import { StatusBadge } from "../components/StatusBadge";
+import { iconSize, iconStroke } from "../components/Icon";
+import { LoadingLine } from "../components/LoadingLine";
+import { usePageTitle } from "../hooks/usePageTitle";
+import { formatWhen } from "../lib/format";
 
 export function DeliveryDetailPage({ id }: { id: string }) {
+  usePageTitle("Delivery");
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const detail = useQuery({
@@ -27,26 +33,58 @@ export function DeliveryDetailPage({ id }: { id: string }) {
     }
   });
 
-  if (detail.isLoading) return <p>Loading delivery…</p>;
-  if (detail.error) return <div className="error">{(detail.error as Error).message}</div>;
+  if (detail.isLoading) return <LoadingLine label="Loading delivery…" />;
+  if (detail.error) {
+    return (
+      <section className="stack">
+        <div className="error">{(detail.error as Error).message}</div>
+        <Link className="back-link" to="/">
+          <ArrowLeft size={iconSize.action} strokeWidth={iconStroke} aria-hidden />
+          Back to deliveries
+        </Link>
+      </section>
+    );
+  }
 
   const delivery = detail.data!.delivery;
 
   return (
-    <section className="grid">
+    <section className="stack">
       <div>
-        <h2 className="page-title">Delivery</h2>
-        <p className="mono">{delivery.deliveryId}</p>
+        <Link className="back-link" to="/">
+          <ArrowLeft size={iconSize.action} strokeWidth={iconStroke} aria-hidden />
+          Back to deliveries
+        </Link>
+        <h2 className="page-title mono">{delivery.deliveryId}</h2>
         <div className="row">
           <StatusBadge status={delivery.status} />
-          <Link to={`/events/${delivery.eventId}`}>Open event</Link>
+          <Link to={`/events/${delivery.eventId}`}>
+            <FileJson size={iconSize.compact} strokeWidth={iconStroke} aria-hidden />
+            Open event
+          </Link>
         </div>
       </div>
-      <div className="card">
-        <p>Attempts: {delivery.attemptCount}/{delivery.maxAttempts}</p>
-        <p>Last status: {delivery.lastStatusCode ?? "—"}</p>
-        <p>Last latency: {delivery.lastLatencyMs ?? "—"} ms</p>
-        <p>Last error: {delivery.lastError ?? "—"}</p>
+      <div className="block stack">
+        <dl className="facts">
+          <div>
+            <dt>Attempts</dt>
+            <dd>
+              {delivery.attemptCount}/{delivery.maxAttempts}
+            </dd>
+          </div>
+          <div>
+            <dt>Last status</dt>
+            <dd>{delivery.lastStatusCode ?? "—"}</dd>
+          </div>
+          <div>
+            <dt>Last latency</dt>
+            <dd>{delivery.lastLatencyMs ?? "—"} ms</dd>
+          </div>
+          <div>
+            <dt>Last error</dt>
+            <dd>{delivery.lastError ?? "—"}</dd>
+          </div>
+        </dl>
         {delivery.replayOfDeliveryId ? (
           <p>
             Replay of{" "}
@@ -56,27 +94,27 @@ export function DeliveryDetailPage({ id }: { id: string }) {
           </p>
         ) : null}
         {delivery.status === "dead" ? (
-          <button className="btn copper" type="button" onClick={() => replay.mutate()} disabled={replay.isPending}>
+          <button className="btn signal" type="button" onClick={() => replay.mutate()} disabled={replay.isPending}>
+            <RotateCcw size={iconSize.action} strokeWidth={iconStroke} aria-hidden />
             Replay delivery
           </button>
         ) : null}
         {replay.error ? <div className="error">{(replay.error as Error).message}</div> : null}
       </div>
-      <div className="card">
-        <h3>Attempt track</h3>
+      <div className="block">
+        <h3>Attempt tape</h3>
         {detail.data?.attempts.length === 0 ? (
           <p>No attempts yet. The worker will pick this up shortly.</p>
         ) : (
           <div className="hops">
             {detail.data?.attempts.map((attempt) => (
-              <div
-                key={attempt.attemptNumber}
-                className={`hop ${attempt.error ? "bad" : "ok"}`}
-              >
-                <strong>Hop {attempt.attemptNumber}</strong>
+              <div key={attempt.attemptNumber} className={`hop ${attempt.error ? "bad" : "ok"}`}>
+                <span className="lamp" />
+                <strong>Attempt {attempt.attemptNumber}</strong>
                 <div>{attempt.statusCode ?? "no response"}</div>
                 <div className="muted">{attempt.latencyMs} ms</div>
-                <div>{attempt.error ?? "accepted"}</div>
+                <div className="muted">{formatWhen(attempt.createdAt)}</div>
+                <div className="mono">{attempt.responseBodySnippet || attempt.error || "accepted"}</div>
               </div>
             ))}
           </div>

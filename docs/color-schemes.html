@@ -1,0 +1,841 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>EventRelay — color options</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700&family=IBM+Plex+Mono:wght@400&family=Source+Sans+3:wght@400;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        font-family: "Source Sans 3", sans-serif;
+        background: #0e1116;
+        color: #e8ecf2;
+        padding: 28px 20px 48px;
+      }
+      h1 {
+        font-family: "Bricolage Grotesque", sans-serif;
+        font-size: 1.75rem;
+        letter-spacing: -0.04em;
+        margin: 0 0 8px;
+      }
+      .intro {
+        max-width: 70ch;
+        color: #9aa8bc;
+        margin: 0 0 28px;
+        line-height: 1.5;
+      }
+      .toc {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin: 0 0 24px;
+        max-width: 1400px;
+      }
+      .toc a {
+        color: #b8c5d9;
+        text-decoration: none;
+        font-size: 0.85rem;
+        padding: 4px 10px;
+        border: 1px solid #2a3344;
+        background: #141a24;
+      }
+      .toc a:hover { border-color: #4a5d7a; color: #fff; }
+      .section-label {
+        grid-column: 1 / -1;
+        margin: 8px 0 0;
+        font-size: 0.75rem;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: #6b7d94;
+        max-width: 1400px;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+        gap: 20px;
+        max-width: 1400px;
+      }
+      .scheme {
+        border: 1px solid #2a3344;
+        background: #141a24;
+        padding: 16px;
+        display: grid;
+        gap: 12px;
+      }
+      .scheme-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 12px;
+      }
+      .scheme-head h2 {
+        margin: 0;
+        font-family: "Bricolage Grotesque", sans-serif;
+        font-size: 1.15rem;
+        letter-spacing: -0.03em;
+      }
+      .num {
+        font-family: "IBM Plex Mono", monospace;
+        font-size: 0.85rem;
+        color: #7b8da8;
+      }
+      .scheme p {
+        margin: 0;
+        font-size: 0.88rem;
+        color: #9aa8bc;
+        line-height: 1.45;
+      }
+      .preview {
+        border: 1px solid var(--rule);
+        overflow: hidden;
+        font-size: 12px;
+      }
+      .preview .rail {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 8px 12px;
+        background: var(--rail);
+        color: var(--rail-text);
+        border-bottom: 1px solid var(--rule);
+      }
+      .preview .brand {
+        font-family: "Bricolage Grotesque", sans-serif;
+        font-weight: 700;
+        letter-spacing: -0.04em;
+      }
+      .preview .brand span { color: var(--signal-soft); }
+      .preview .nav {
+        margin-left: auto;
+        color: var(--rail-mute);
+        font-size: 11px;
+      }
+      .preview .nav u {
+        color: var(--rail-text);
+        text-decoration: none;
+        box-shadow: inset 0 -2px 0 var(--signal);
+      }
+      .preview .wall {
+        background: var(--wall);
+        color: var(--ink);
+        padding: 12px;
+      }
+      .preview .stats {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 6px;
+        margin-bottom: 10px;
+      }
+      .preview .stat {
+        background: var(--surface);
+        border: 1px solid var(--rule);
+        padding: 8px 8px 6px;
+      }
+      .preview .stat b {
+        display: block;
+        font-family: "Bricolage Grotesque", sans-serif;
+        font-size: 1.1rem;
+        line-height: 1;
+      }
+      .preview .stat span {
+        font-size: 9px;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: var(--mute);
+      }
+      .preview .stat.ok b { color: var(--ok); }
+      .preview .stat.live b { color: var(--signal); }
+      .preview .stat.bad b { color: var(--fail); }
+      .preview .row {
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
+        align-items: center;
+      }
+      .preview .btn {
+        padding: 5px 9px;
+        background: var(--signal);
+        color: var(--on-signal);
+        border: 1px solid var(--signal);
+        font-weight: 600;
+      }
+      .preview .btn.ghost {
+        background: transparent;
+        color: var(--ink);
+        border-color: var(--rule);
+      }
+      .preview .chip {
+        border: 1px solid var(--rule);
+        padding: 2px 6px;
+        color: var(--mute);
+        font-size: 10px;
+      }
+      .preview .chip.live { color: var(--signal); border-color: var(--signal); }
+      .preview .stamp::before {
+        content: "";
+        display: inline-block;
+        width: 6px;
+        height: 6px;
+        margin-right: 4px;
+        background: var(--ok);
+        vertical-align: middle;
+      }
+      .preview .stamp { color: var(--ok); font-weight: 700; font-size: 10px; letter-spacing: 0.04em; }
+      .preview.simple-light .rail { box-shadow: inset 0 -1px 0 var(--rule); }
+      .preview.simple-light .stat b { color: var(--ink); }
+      .preview.simple-light .stat.live b { color: var(--signal); }
+      .preview.simple-light .stat.ok b { color: var(--ok); }
+      .preview.simple-light .stat.bad b { color: var(--fail); }
+      .swatches {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+      .swatch {
+        width: 28px;
+        height: 28px;
+        border: 1px solid rgba(255,255,255,0.12);
+        title: attr(data-label);
+      }
+      code.pick {
+        display: block;
+        font-family: "IBM Plex Mono", monospace;
+        font-size: 0.78rem;
+        color: #7b8da8;
+        padding: 8px;
+        background: #0e1116;
+        border: 1px solid #2a3344;
+        cursor: pointer;
+      }
+      code.pick:hover { border-color: #4a5d7a; color: #b8c5d9; }
+    </style>
+  </head>
+  <body>
+    <h1>EventRelay color options</h1>
+    <p class="intro">
+      Flat palettes only (no gradients). Each card is a mini desk preview. For a clean white desk, start with
+      <strong>17–24</strong> (listed first). Reply with a number — e.g. <strong>18</strong> — and we apply it to
+      the app.
+    </p>
+    <nav class="toc" id="toc"></nav>
+    <div class="grid" id="grid"></div>
+    <script>
+      const rawSchemes = [
+        {
+          n: 1,
+          name: "Frigga cyan (current)",
+          group: "Frigga family",
+          blurb: "Navy wall, electric cyan signal. Close to the logo you shared.",
+          tokens: {
+            "--rail": "#0b2248",
+            "--rail-text": "#e8f6ff",
+            "--rail-mute": "#8eb8dc",
+            "--wall": "#163a63",
+            "--surface": "#24558a",
+            "--ink": "#eef9ff",
+            "--mute": "#b4d4ee",
+            "--rule": "#4a82b4",
+            "--signal": "#3dd4ff",
+            "--signal-soft": "#b6ecff",
+            "--ok": "#5ddec8",
+            "--fail": "#ff9aad",
+            "--on-signal": "#042238"
+          }
+        },
+        {
+          n: 2,
+          name: "Frigga bright",
+          group: "Frigga family",
+          blurb: "Same family, lifted mid-blues — less cave, more readable panels.",
+          tokens: {
+            "--rail": "#12325c",
+            "--rail-text": "#f2f9ff",
+            "--rail-mute": "#9ec4e4",
+            "--wall": "#1e4a78",
+            "--surface": "#2a6298",
+            "--ink": "#f6fbff",
+            "--mute": "#c0daf0",
+            "--rule": "#5a94c4",
+            "--signal": "#48d8ff",
+            "--signal-soft": "#c8f0ff",
+            "--ok": "#62e8d4",
+            "--fail": "#ffa8b8",
+            "--on-signal": "#062840"
+          }
+        },
+        {
+          n: 3,
+          name: "Midnight amber",
+          group: "Warm & neutral",
+          blurb: "Indigo-black rail with warm amber primary — operator console, not SaaS blue.",
+          tokens: {
+            "--rail": "#12131f",
+            "--rail-text": "#ece8e0",
+            "--rail-mute": "#8a8798",
+            "--wall": "#1a1b28",
+            "--surface": "#232436",
+            "--ink": "#f0ede6",
+            "--mute": "#9a97a8",
+            "--rule": "#3d3f55",
+            "--signal": "#f0a03a",
+            "--signal-soft": "#ffcc80",
+            "--ok": "#6dd4a8",
+            "--fail": "#f08080",
+            "--on-signal": "#1a1208"
+          }
+        },
+        {
+          n: 4,
+          name: "Slate mint",
+          group: "Cool technical",
+          blurb: "Cool gray base, mint signal — calm, technical, high contrast on stats.",
+          tokens: {
+            "--rail": "#151c24",
+            "--rail-text": "#e6eef4",
+            "--rail-mute": "#7d90a3",
+            "--wall": "#1c2630",
+            "--surface": "#263340",
+            "--ink": "#edf3f8",
+            "--mute": "#9aacbc",
+            "--rule": "#3d4f62",
+            "--signal": "#4ee8c8",
+            "--signal-soft": "#a8f5e4",
+            "--ok": "#4ee8c8",
+            "--fail": "#ff8fa8",
+            "--on-signal": "#0a1e1a"
+          }
+        },
+        {
+          n: 5,
+          name: "Graphite rose",
+          group: "Cool technical",
+          blurb: "Neutral charcoal with soft rose accent — distinctive, still serious.",
+          tokens: {
+            "--rail": "#1a1a1e",
+            "--rail-text": "#f2f0f4",
+            "--rail-mute": "#8e8a96",
+            "--wall": "#242428",
+            "--surface": "#2e2e34",
+            "--ink": "#f5f3f7",
+            "--mute": "#a8a4b0",
+            "--rule": "#4a4a54",
+            "--signal": "#f07898",
+            "--signal-soft": "#ffb8cc",
+            "--ok": "#78d4b0",
+            "--fail": "#ff98a8",
+            "--on-signal": "#280818"
+          }
+        },
+        {
+          n: 6,
+          name: "Paper relay (light)",
+          group: "Light",
+          blurb: "Light desk — cool gray paper, teal signal.",
+          tokens: {
+            "--rail": "#1e3a4f",
+            "--rail-text": "#f4fafc",
+            "--rail-mute": "#a8c4d4",
+            "--wall": "#e8eef2",
+            "--surface": "#ffffff",
+            "--ink": "#14202c",
+            "--mute": "#5a6d7d",
+            "--rule": "#c4d4e0",
+            "--signal": "#0a9cad",
+            "--signal-soft": "#0a9cad",
+            "--ok": "#1a8f6e",
+            "--fail": "#c43d5a",
+            "--on-signal": "#ffffff"
+          }
+        },
+        {
+          n: 7,
+          name: "Violet dusk",
+          group: "Bold accents",
+          blurb: "Deep plum rail, lavender-violet primary — not another blue SaaS.",
+          tokens: {
+            "--rail": "#1a1430",
+            "--rail-text": "#ece8f8",
+            "--rail-mute": "#9a8fb8",
+            "--wall": "#221a3a",
+            "--surface": "#2e2450",
+            "--ink": "#f2effa",
+            "--mute": "#b0a4cc",
+            "--rule": "#4a4070",
+            "--signal": "#a888ff",
+            "--signal-soft": "#d4c4ff",
+            "--ok": "#70e0b8",
+            "--fail": "#ff8cb0",
+            "--on-signal": "#14082a"
+          }
+        },
+        {
+          n: 8,
+          name: "Copper forge",
+          group: "Bold accents",
+          blurb: "Espresso brown panels with copper CTAs — crafted, industrial.",
+          tokens: {
+            "--rail": "#1c1410",
+            "--rail-text": "#f0e8e0",
+            "--rail-mute": "#a09080",
+            "--wall": "#261c16",
+            "--surface": "#342820",
+            "--ink": "#f5efe8",
+            "--mute": "#b8a898",
+            "--rule": "#5a4838",
+            "--signal": "#e08840",
+            "--signal-soft": "#ffb878",
+            "--ok": "#88c878",
+            "--fail": "#e07068",
+            "--on-signal": "#1a1008"
+          }
+        },
+        {
+          n: 9,
+          name: "Phosphor terminal",
+          group: "Bold accents",
+          blurb: "Near-black with green phosphor — classic ops terminal energy.",
+          tokens: {
+            "--rail": "#0a0c0a",
+            "--rail-text": "#d8f0d8",
+            "--rail-mute": "#6a8868",
+            "--wall": "#0e120e",
+            "--surface": "#161c16",
+            "--ink": "#e4f4e4",
+            "--mute": "#88a088",
+            "--rule": "#2a382a",
+            "--signal": "#58e858",
+            "--signal-soft": "#a0ffa0",
+            "--ok": "#58e858",
+            "--fail": "#f07070",
+            "--on-signal": "#040804"
+          }
+        },
+        {
+          n: 10,
+          name: "Arctic steel",
+          group: "Cool technical",
+          blurb: "Blue-gray steel everywhere; icy white signal, very even and quiet.",
+          tokens: {
+            "--rail": "#1a2430",
+            "--rail-text": "#e8f0f8",
+            "--rail-mute": "#7a90a8",
+            "--wall": "#222e3c",
+            "--surface": "#2c3a4c",
+            "--ink": "#eef4fc",
+            "--mute": "#9aacbc",
+            "--rule": "#4a5e72",
+            "--signal": "#e8f4ff",
+            "--signal-soft": "#e8f4ff",
+            "--ok": "#6cc8e0",
+            "--fail": "#f09098",
+            "--on-signal": "#142028"
+          }
+        },
+        {
+          n: 11,
+          name: "Plum blush",
+          group: "Cool technical",
+          blurb: "Muted wine background, blush-pink accent — soft but memorable.",
+          tokens: {
+            "--rail": "#281820",
+            "--rail-text": "#f4ece8",
+            "--rail-mute": "#a89098",
+            "--wall": "#322028",
+            "--surface": "#402830",
+            "--ink": "#faf4f2",
+            "--mute": "#c0a8b0",
+            "--rule": "#605058",
+            "--signal": "#f0a0b0",
+            "--signal-soft": "#ffc8d4",
+            "--ok": "#88d8b8",
+            "--fail": "#ff7088",
+            "--on-signal": "#280818"
+          }
+        },
+        {
+          n: 12,
+          name: "Highway lime",
+          group: "Cool technical",
+          blurb: "Deep pine wall, sharp lime buttons — high visibility, still dark.",
+          tokens: {
+            "--rail": "#0c1814",
+            "--rail-text": "#e4f2ec",
+            "--rail-mute": "#6a9080",
+            "--wall": "#122820",
+            "--surface": "#1a3428",
+            "--ink": "#ecf8f2",
+            "--mute": "#94b8a8",
+            "--rule": "#345848",
+            "--signal": "#b8f028",
+            "--signal-soft": "#d8ff78",
+            "--ok": "#50e0a0",
+            "--fail": "#ff7080",
+            "--on-signal": "#0a1808"
+          }
+        },
+        {
+          n: 13,
+          name: "Frigga ice",
+          group: "Frigga family",
+          blurb: "Logo blues pushed brighter — icy panels, same cyan DNA as #1–2.",
+          tokens: {
+            "--rail": "#14385c",
+            "--rail-text": "#f8fcff",
+            "--rail-mute": "#8cb8d8",
+            "--wall": "#286090",
+            "--surface": "#3878a8",
+            "--ink": "#fcfeff",
+            "--mute": "#cce4f4",
+            "--rule": "#5a98c8",
+            "--signal": "#5ee4ff",
+            "--signal-soft": "#d0f4ff",
+            "--ok": "#68f0d8",
+            "--fail": "#ffb0c0",
+            "--on-signal": "#083048"
+          }
+        },
+        {
+          n: 14,
+          name: "Frigga deep",
+          group: "Frigga family",
+          blurb: "Darker, tighter navy — cyan pops harder; good for long sessions.",
+          tokens: {
+            "--rail": "#061428",
+            "--rail-text": "#d8ecff",
+            "--rail-mute": "#6888a8",
+            "--wall": "#0c1e38",
+            "--surface": "#142a48",
+            "--ink": "#e8f4ff",
+            "--mute": "#90b0cc",
+            "--rule": "#2a5080",
+            "--signal": "#38ccff",
+            "--signal-soft": "#98dcff",
+            "--ok": "#48d8c0",
+            "--fail": "#ff88a0",
+            "--on-signal": "#021018"
+          }
+        },
+        {
+          n: 15,
+          name: "Oatmeal (light)",
+          group: "Light",
+          blurb: "Warm off-white desk, navy rail, amber primary — friendly take-home vibe.",
+          tokens: {
+            "--rail": "#1e2838",
+            "--rail-text": "#f8f6f2",
+            "--rail-mute": "#a8a8a0",
+            "--wall": "#ece6dc",
+            "--surface": "#faf8f4",
+            "--ink": "#1c1814",
+            "--mute": "#6a645c",
+            "--rule": "#d0c8bc",
+            "--signal": "#d08020",
+            "--signal-soft": "#d08020",
+            "--ok": "#2a9468",
+            "--fail": "#c43848",
+            "--on-signal": "#fffaf4"
+          }
+        },
+        {
+          n: 16,
+          name: "Cerulean punch",
+          group: "Frigga family",
+          blurb: "Royal blue surfaces, punchy cerulean — confident product marketing look.",
+          tokens: {
+            "--rail": "#0a2048",
+            "--rail-text": "#e8f4ff",
+            "--rail-mute": "#7898c0",
+            "--wall": "#143068",
+            "--surface": "#1e4488",
+            "--ink": "#f0f8ff",
+            "--mute": "#a0c0e4",
+            "--rule": "#3a68a8",
+            "--signal": "#2898ff",
+            "--signal-soft": "#88c8ff",
+            "--ok": "#30d0b0",
+            "--fail": "#ff6088",
+            "--on-signal": "#f8fcff"
+          }
+        },
+        {
+          n: 17,
+          name: "Snow mono",
+          group: "Simple white",
+          simple: true,
+          blurb: "White page, gray rules, black buttons. Almost no color.",
+          tokens: {
+            "--rail": "#ffffff",
+            "--rail-text": "#171717",
+            "--rail-mute": "#737373",
+            "--wall": "#ffffff",
+            "--surface": "#fafafa",
+            "--ink": "#171717",
+            "--mute": "#737373",
+            "--rule": "#e5e5e5",
+            "--signal": "#171717",
+            "--signal-soft": "#171717",
+            "--ok": "#15803d",
+            "--fail": "#b91c1c",
+            "--on-signal": "#ffffff"
+          }
+        },
+        {
+          n: 18,
+          name: "Snow + blue",
+          group: "Simple white",
+          simple: true,
+          blurb: "White desk, one blue accent for links and primary buttons.",
+          tokens: {
+            "--rail": "#ffffff",
+            "--rail-text": "#172554",
+            "--rail-mute": "#64748b",
+            "--wall": "#ffffff",
+            "--surface": "#f8fafc",
+            "--ink": "#0f172a",
+            "--mute": "#64748b",
+            "--rule": "#e2e8f0",
+            "--signal": "#2563eb",
+            "--signal-soft": "#2563eb",
+            "--ok": "#059669",
+            "--fail": "#dc2626",
+            "--on-signal": "#ffffff"
+          }
+        },
+        {
+          n: 19,
+          name: "Snow + teal",
+          group: "Simple white",
+          simple: true,
+          blurb: "White desk, calm teal accent — readable and neutral.",
+          tokens: {
+            "--rail": "#ffffff",
+            "--rail-text": "#134e4a",
+            "--rail-mute": "#64748b",
+            "--wall": "#ffffff",
+            "--surface": "#f8fafc",
+            "--ink": "#0f172a",
+            "--mute": "#64748b",
+            "--rule": "#e2e8f0",
+            "--signal": "#0d9488",
+            "--signal-soft": "#0d9488",
+            "--ok": "#0d9488",
+            "--fail": "#dc2626",
+            "--on-signal": "#ffffff"
+          }
+        },
+        {
+          n: 20,
+          name: "Frigga clean",
+          group: "Simple white",
+          simple: true,
+          blurb: "White main area, navy top bar, cyan only on brand + actions.",
+          tokens: {
+            "--rail": "#0b2248",
+            "--rail-text": "#f8fafc",
+            "--rail-mute": "#94a3b8",
+            "--wall": "#ffffff",
+            "--surface": "#f8fafc",
+            "--ink": "#0f172a",
+            "--mute": "#64748b",
+            "--rule": "#e2e8f0",
+            "--signal": "#0891b2",
+            "--signal-soft": "#0891b2",
+            "--ok": "#059669",
+            "--fail": "#dc2626",
+            "--on-signal": "#ffffff"
+          }
+        },
+        {
+          n: 21,
+          name: "Warm snow",
+          group: "Simple white",
+          simple: true,
+          blurb: "Soft warm white (#fafaf9) — less clinical than pure #fff.",
+          tokens: {
+            "--rail": "#fafaf9",
+            "--rail-text": "#1c1917",
+            "--rail-mute": "#78716c",
+            "--wall": "#fafaf9",
+            "--surface": "#ffffff",
+            "--ink": "#1c1917",
+            "--mute": "#78716c",
+            "--rule": "#e7e5e4",
+            "--signal": "#44403c",
+            "--signal-soft": "#44403c",
+            "--ok": "#15803d",
+            "--fail": "#b91c1c",
+            "--on-signal": "#fafaf9"
+          }
+        },
+        {
+          n: 22,
+          name: "Cool snow",
+          group: "Simple white",
+          simple: true,
+          blurb: "Cool white (#f8fafc) with slate text — default “modern SaaS” light.",
+          tokens: {
+            "--rail": "#ffffff",
+            "--rail-text": "#0f172a",
+            "--rail-mute": "#64748b",
+            "--wall": "#f8fafc",
+            "--surface": "#ffffff",
+            "--ink": "#0f172a",
+            "--mute": "#64748b",
+            "--rule": "#e2e8f0",
+            "--signal": "#334155",
+            "--signal-soft": "#334155",
+            "--ok": "#059669",
+            "--fail": "#dc2626",
+            "--on-signal": "#ffffff"
+          }
+        },
+        {
+          n: 23,
+          name: "Outline",
+          group: "Simple white",
+          simple: true,
+          blurb: "White everywhere; primary looks like an outline (dark border, no fill).",
+          tokens: {
+            "--rail": "#ffffff",
+            "--rail-text": "#18181b",
+            "--rail-mute": "#71717a",
+            "--wall": "#ffffff",
+            "--surface": "#ffffff",
+            "--ink": "#18181b",
+            "--mute": "#71717a",
+            "--rule": "#d4d4d8",
+            "--signal": "#18181b",
+            "--signal-soft": "#18181b",
+            "--ok": "#16a34a",
+            "--fail": "#dc2626",
+            "--on-signal": "#ffffff"
+          }
+        },
+        {
+          n: 24,
+          name: "White + navy",
+          group: "Simple white",
+          simple: true,
+          blurb: "White desk, Frigga navy buttons — logo-friendly without a dark page.",
+          tokens: {
+            "--rail": "#ffffff",
+            "--rail-text": "#0b2248",
+            "--rail-mute": "#64748b",
+            "--wall": "#ffffff",
+            "--surface": "#f1f5f9",
+            "--ink": "#0f172a",
+            "--mute": "#64748b",
+            "--rule": "#e2e8f0",
+            "--signal": "#0b2248",
+            "--signal-soft": "#0891b2",
+            "--ok": "#059669",
+            "--fail": "#dc2626",
+            "--on-signal": "#ffffff"
+          }
+        }
+      ];
+
+      const schemes = [
+        ...rawSchemes.filter((s) => s.group === "Simple white").sort((a, b) => a.n - b.n),
+        ...rawSchemes.filter((s) => s.group !== "Simple white").sort((a, b) => a.n - b.n)
+      ];
+
+      const toc = document.getElementById("toc");
+      const tocSimple = document.createElement("span");
+      tocSimple.style.cssText = "width:100%;font-size:0.75rem;color:#6b7d94;margin:4px 0 0";
+      tocSimple.textContent = "Simple white:";
+      toc.appendChild(tocSimple);
+      rawSchemes
+        .filter((s) => s.group === "Simple white")
+        .sort((a, b) => a.n - b.n)
+        .forEach((s) => {
+          const a = document.createElement("a");
+          a.href = `#scheme-${s.n}`;
+          a.textContent = `${s.n}. ${s.name}`;
+          toc.appendChild(a);
+        });
+      const tocRest = document.createElement("span");
+      tocRest.style.cssText = "width:100%;font-size:0.75rem;color:#6b7d94;margin:12px 0 0";
+      tocRest.textContent = "Dark / other:";
+      toc.appendChild(tocRest);
+      rawSchemes
+        .filter((s) => s.group !== "Simple white")
+        .sort((a, b) => a.n - b.n)
+        .forEach((s) => {
+          const a = document.createElement("a");
+          a.href = `#scheme-${s.n}`;
+          a.textContent = `${s.n}. ${s.name}`;
+          toc.appendChild(a);
+        });
+
+      const grid = document.getElementById("grid");
+      let lastGroup = "";
+
+      for (const s of schemes) {
+        if (s.group && s.group !== lastGroup) {
+          lastGroup = s.group;
+          const label = document.createElement("div");
+          label.className = "section-label";
+          label.textContent = lastGroup;
+          grid.appendChild(label);
+        }
+        const style = Object.entries(s.tokens)
+          .map(([k, v]) => `${k}:${v}`)
+          .join(";");
+        const el = document.createElement("article");
+        el.className = "scheme";
+        el.id = `scheme-${s.n}`;
+        el.innerHTML = `
+          <div class="scheme-head">
+            <h2>${s.name}</h2>
+            <span class="num">#${s.n}</span>
+          </div>
+          <p>${s.blurb}</p>
+          <div class="preview${s.simple ? " simple-light" : ""}" style="${style}">
+            <div class="rail">
+              <div class="brand">Event<span>Relay</span></div>
+              <div class="nav"><u>Overview</u> · Endpoints · Events</div>
+            </div>
+            <div class="wall">
+              <div class="stats">
+                <div class="stat"><b>12</b><span>Deliveries</span></div>
+                <div class="stat ok"><b>9</b><span>Succeeded</span></div>
+                <div class="stat live"><b>2</b><span>In flight</span></div>
+                <div class="stat bad"><b>1</b><span>Dead</span></div>
+              </div>
+              <div class="row">
+                <span class="btn">Publish</span>
+                <span class="btn ghost">Endpoints</span>
+                <span class="chip live">enabled</span>
+                <span class="stamp">SUCCEEDED</span>
+              </div>
+            </div>
+          </div>
+          <div class="swatches">
+            ${["wall", "surface", "signal", "ok", "fail", "rail"].map((k) => {
+              const key = k === "wall" ? "--wall" : k === "surface" ? "--surface" : k === "signal" ? "--signal" : k === "ok" ? "--ok" : k === "fail" ? "--fail" : "--rail";
+              return `<span class="swatch" style="background:${s.tokens[key]}" data-label="${key}"></span>`;
+            }).join("")}
+          </div>
+          <code class="pick" data-n="${s.n}">Click to copy: use scheme ${s.n}</code>
+        `;
+        grid.appendChild(el);
+      }
+
+      document.querySelectorAll(".pick").forEach((node) => {
+        node.addEventListener("click", () => {
+          const n = node.dataset.n;
+          navigator.clipboard.writeText(`use scheme ${n}`);
+          node.textContent = `Copied — reply: use scheme ${n}`;
+        });
+      });
+    </script>
+  </body>
+</html>

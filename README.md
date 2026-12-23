@@ -1,36 +1,65 @@
 # EventRelay
 
-EventRelay is a self-hostable webhook delivery desk. Applications publish events through a REST API, EventRelay fans them out to registered HTTPS endpoints, retries failures, and records every attempt.
+EventRelay is a self-hostable webhook delivery desk. Your application publishes an event once. EventRelay stores it, fans it out to registered HTTPS endpoints, signs every POST, retries failures, and keeps an attempt log you can inspect and replay.
 
 The system uses **at-least-once** delivery. Retries keep the same `deliveryId` so receivers can deduplicate. Replay is a separate operator action and creates a new delivery ID.
 
-## Problem
+## The problem
 
-A service that POSTs a webhook inline with a user request fails when the receiver is slow or down. EventRelay stores the event first, returns `202`, and lets a worker deliver, retry, and isolate permanent failures.
+A checkout, billing, or deploy service that POSTs a webhook **inside** the user request fails when the receiver is slow or down. The caller waits, the event can be lost, and nobody has a record of what was attempted.
+
+EventRelay accepts the event, returns `202`, and lets a worker deliver it later.
+
+## Use case
+
+Use EventRelay when another system must be notified over HTTP:
+
+- A SaaS product lets each customer register `https://their-app.com/webhooks`.
+- One `invoice.paid` event must reach billing, analytics, and a partner URL.
+- A partner says “we never got the webhook.” You open the delivery, read every attempt, then replay after they fix the receiver.
+
+It is a delivery pipe, not an incident desk. Receivers still own business logic.
+
+## How it works
+
+1. **Register an endpoint.** EventRelay stores the URL, event-type filter, and a signing secret.
+2. **Publish an event** with an API key. The API stores the event and creates one pending delivery per matching enabled endpoint.
+3. **A worker claims the delivery** with a lease, signs the body, and POSTs it.
+4. **`2xx` succeeds.** Failures retry with backoff. A `Retry-After` header overrides the delay, capped at one hour.
+5. **Exhausted retries become `dead`.** Three consecutive dead deliveries pause that endpoint so a broken URL is not hammered.
+6. **Replay** creates a new delivery ID after the receiver is healthy again.
 
 ## Features
 
-- Register, enable, disable, and delete webhook endpoints
-- Ingest events with an API key and optional `Idempotency-Key`
-- HMAC-SHA256 signatures with timestamp
-- Durable MongoDB queue with worker leases and crash reclaim
-- Exponential backoff with jitter
-- Attempt history: status, latency, error, response snippet
-- Dead deliveries and replay as a new delivery
-- Built-in demo receiver for success, failure, and timeout
-- Developer dashboard with live status polling
+| What it does | Why it matters |
+| --- | --- |
+| Ingest with API key and optional `Idempotency-Key` | Producers can retry safely without creating duplicate events |
+| Fan-out by event type | One publish reaches every matching subscriber |
+| HMAC-SHA256 signatures with timestamp | Receivers can reject forged or stale POSTs |
+| Durable MongoDB queue with worker leases | Delivery survives API restarts; a crashed worker’s lease expires and another worker reclaims the job |
+| Exponential backoff with jitter, plus `Retry-After` | Failed receivers get time to recover; 429/503 backpressure is honored |
+| Attempt history: status, latency, error, response snippet | Operators can see why a delivery failed |
+| Dead-letter and replay as a new delivery | Permanent failures stay visible and can be resent without rewriting history |
+| Test delivery to one endpoint | You can verify URL and secret before sending real traffic |
+| Auto-pause after three consecutive dead deliveries | A poison endpoint stops consuming worker time |
+| Built-in demo receiver | Success, failure, timeout, and `Retry-After` can be shown without a second service |
+| Dashboard with live polling | Delivery state is visible without reading logs |
 
-## Stack
+## Technologies
 
-- MongoDB + Mongoose
-- Express + Node.js + TypeScript
-- React + Vite + TypeScript
-- Docker Compose for local MongoDB
+| Area | Used |
+| --- | --- |
+| Frontend | React 19, Vite, React Router, TanStack Query, TypeScript |
+| Backend | Node.js, Express, TypeScript, Zod |
+| Database | MongoDB with Mongoose |
+| Security | JWT dashboard sessions, bcrypt passwords, hashed API keys, Helmet, CORS, rate limits, SSRF checks on endpoint URLs |
+| Testing | Vitest, Supertest, mongodb-memory-server |
+| Local infra | Docker Compose for MongoDB |
 
 ## Architecture
 
 ```text
-Dashboard / producer
+Producer / dashboard
         |
         v
    Express API  ---- MongoDB
@@ -39,13 +68,10 @@ Dashboard / producer
         +---- worker --+
                  |
                  v
-        customer or demo receiver
+        customer, example, or demo receiver
 ```
 
-1. The API authenticates, stores the event, and creates one pending delivery per matching enabled endpoint.
-2. The worker claims a due delivery with a lease, signs the body, and POSTs it.
-3. `2xx` marks success. Failures retry until the attempt budget is exhausted, then the delivery becomes `dead`.
-4. If a worker crashes, the lease expires and another worker can reclaim the delivery.
+The API and worker are separate processes. They share MongoDB. The worker never trusts a delivery that is not currently leased to it.
 
 `GET /livez` reports process health. `GET /readyz` reports MongoDB readiness.
 
@@ -71,13 +97,28 @@ npm run dev
 - API: http://localhost:4000
 - Local Compose and `.env.example` use `RETRY_PROFILE=demo` so retries finish in seconds. Production should use the default delays: 10s, 30s, 2m, 10m.
 
-Demo flow:
+### Demo flow
 
 1. Register and save the API key.
-2. Create an endpoint, then click **Demo success** or **Demo fail**.
-3. Send a `demo.ping` event from the Events page.
-4. Open the delivery and watch the attempt track.
-5. For a dead delivery, use **Replay delivery**.
+2. Create an endpoint, then under **Point at demo receiver** click **Success**.
+3. Click **Test endpoint** and watch the attempt tape.
+4. Switch the same endpoint to **Fail**, send a `demo.ping` event, and wait until the delivery is `dead`.
+5. Use **Replay delivery** after pointing the endpoint back at **Success**.
+6. Optional: **Retry-After** returns `429` with `Retry-After: 3`, so the next attempt waits about three seconds instead of the usual backoff.
+
+## Screenshots
+
+![Overview with delivery counts](docs/screenshots/overview.png)
+
+![Endpoint health, test delivery, and demo receivers](docs/screenshots/endpoints.png)
+
+![Publishing events from the desk](docs/screenshots/events.png)
+
+![Successful signed delivery](docs/screenshots/delivery-success.png)
+
+![Dead delivery after five failed attempts](docs/screenshots/delivery-dead.png)
+
+![Replay creates a new delivery ID](docs/screenshots/delivery-replay.png)
 
 Ingest example:
 
@@ -89,13 +130,31 @@ curl -X POST http://localhost:4000/api/events \
   -d '{"type":"demo.ping","payload":{"hello":"relay"}}'
 ```
 
+### Receiver example
+
+`examples/node-http-receiver.mjs` verifies the signature, rejects timestamps older than five minutes, and ignores duplicate `X-EventRelay-Id` values:
+
+```bash
+EVENTRELAY_SECRET=whsec_your_endpoint_secret node examples/node-http-receiver.mjs
+```
+
+Point an endpoint at `http://localhost:8787/webhooks/eventrelay`. Localhost URLs are allowed only outside production.
+
 Receivers should verify:
 
 ```text
 HMAC_SHA256(secret, `${timestamp}.${rawBody}`)
 ```
 
-using `X-EventRelay-Timestamp` and `X-EventRelay-Signature: v1=...`, and reject timestamps older than 5 minutes. Use `X-EventRelay-Id` to ignore duplicate retries.
+using `X-EventRelay-Timestamp` and `X-EventRelay-Signature: v1=...`. Use `X-EventRelay-Id` to ignore duplicate retries.
+
+## Engineering decisions
+
+- **At-least-once, not exactly-once.** A timeout after a late `200` can duplicate a POST. The stable delivery ID is the receiver’s dedupe key.
+- **MongoDB leases instead of Redis.** One less moving part for a self-hosted v1. The claim query takes pending, due retries, and expired `delivering` leases.
+- **Replay is not a retry.** Retry keeps the same delivery ID. Replay is an operator action with a new ID, so a receiver can tell “same attempt series” from “send it again.”
+- **Auto-pause after dead deliveries, not after the first 500.** Transient errors still retry. Repeated permanent failure stops fan-out to that URL until someone re-enables it.
+- **Private URLs blocked in production.** Local demo receivers need localhost; production endpoint registration rejects loopback and RFC1918 addresses.
 
 ## Tests
 
@@ -103,7 +162,7 @@ using `X-EventRelay-Timestamp` and `X-EventRelay-Signature: v1=...`, and reject 
 npm test
 ```
 
-The suite covers auth, isolation, validation, idempotency, fan-out, HMAC rejection, retry, lease reclaim, dead-letter, replay, and cancellation.
+The suite covers auth, isolation, validation, idempotency, fan-out, HMAC rejection, retry, lease reclaim, dead-letter, replay, cancellation, single-endpoint test delivery, `Retry-After`, and auto-pause.
 
 ## Known limitations
 
