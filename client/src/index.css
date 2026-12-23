@@ -1,0 +1,206 @@
+:root {
+  --fog: #d5dee6;
+  --panel: #eef3f6;
+  --ink: #1c2830;
+  --muted: #5b6b76;
+  --line: #c3d0d8;
+  --copper: #c46b2c;
+  --teal: #1f6f62;
+  --dead: #8c3a45;
+  --paper: #f7fafb;
+  --shadow: 0 10px 30px rgba(28, 40, 48, 0.08);
+  font-family: "Schibsted Grotesk", sans-serif;
+  color: var(--ink);
+  background: var(--fog);
+}
+
+* { box-sizing: border-box; }
+html, body, #root { min-height: 100%; margin: 0; }
+body {
+  background:
+    linear-gradient(180deg, rgba(196, 107, 44, 0.08), transparent 220px),
+    var(--fog);
+}
+button, input, textarea, select { font: inherit; }
+a { color: inherit; }
+code, .mono { font-family: "IBM Plex Mono", monospace; }
+
+.app-shell {
+  display: grid;
+  grid-template-columns: 240px 1fr;
+  min-height: 100vh;
+}
+
+.sidebar {
+  padding: 28px 20px;
+  border-right: 1px solid var(--line);
+  background: rgba(238, 243, 246, 0.8);
+}
+
+.brand {
+  font-size: 1.35rem;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  margin: 0 0 6px;
+}
+
+.brand span { color: var(--copper); }
+
+.sidebar p, .muted { color: var(--muted); }
+
+.nav {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 28px;
+}
+
+.nav a, .nav button {
+  text-decoration: none;
+  background: none;
+  border: 0;
+  text-align: left;
+  padding: 10px 12px;
+  border-radius: 10px;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.nav a.active, .nav a:hover, .nav button:hover {
+  background: var(--paper);
+}
+
+.main { padding: 32px; }
+
+.page-title {
+  margin: 0 0 8px;
+  font-size: 2rem;
+  letter-spacing: -0.04em;
+}
+
+.grid {
+  display: grid;
+  gap: 16px;
+}
+
+.stats {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 24px 0;
+}
+
+.card {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 18px;
+  box-shadow: var(--shadow);
+}
+
+.stat strong {
+  display: block;
+  font-size: 1.8rem;
+  margin-top: 6px;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.table th, .table td {
+  text-align: left;
+  padding: 12px 8px;
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  background: #dfe7ec;
+}
+
+.badge.succeeded { background: #d5ebe6; color: var(--teal); }
+.badge.dead, .badge.cancelled { background: #f3d9dc; color: var(--dead); }
+.badge.retrying, .badge.delivering, .badge.pending { background: #f6e4d4; color: var(--copper); }
+
+.form {
+  display: grid;
+  gap: 12px;
+}
+
+.form label { display: grid; gap: 6px; font-weight: 500; }
+
+input, textarea {
+  width: 100%;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+
+.btn {
+  border: 0;
+  border-radius: 10px;
+  padding: 10px 14px;
+  background: var(--ink);
+  color: white;
+  cursor: pointer;
+}
+
+.btn.secondary { background: transparent; color: var(--ink); border: 1px solid var(--line); }
+.btn.copper { background: var(--copper); }
+.btn:disabled { opacity: 0.6; cursor: not-allowed; }
+
+.row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+.auth-wrap {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+}
+
+.auth-card { width: min(440px, 100%); }
+
+.error {
+  color: var(--dead);
+  background: #f8e8ea;
+  padding: 10px 12px;
+  border-radius: 10px;
+}
+
+.hops {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  padding: 8px 0 4px;
+}
+
+.hop {
+  min-width: 120px;
+  border-top: 4px solid var(--copper);
+  background: var(--paper);
+  border-radius: 0 0 12px 12px;
+  padding: 10px;
+}
+
+.hop.ok { border-color: var(--teal); }
+.hop.bad { border-color: var(--dead); }
+
+.empty {
+  padding: 28px;
+  text-align: left;
+}
+
+@media (max-width: 860px) {
+  .app-shell { grid-template-columns: 1fr; }
+  .sidebar { border-right: 0; border-bottom: 1px solid var(--line); }
+  .stats { grid-template-columns: 1fr 1fr; }
+  .main { padding: 20px; }
+}
