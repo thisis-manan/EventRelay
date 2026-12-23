@@ -9,6 +9,8 @@ export function setToken(token: string | null): void {
   else localStorage.removeItem(TOKEN_KEY);
 }
 
+type ValidationDetail = { path?: string | string[]; message?: string };
+
 export class ApiError extends Error {
   status: number;
   code: string;
@@ -18,6 +20,21 @@ export class ApiError extends Error {
     this.status = status;
     this.code = code;
   }
+}
+
+function formatErrorMessage(data: { error?: { message?: string; details?: ValidationDetail[] } }): string {
+  const details = data?.error?.details;
+  if (Array.isArray(details) && details.length > 0) {
+    const first = details[0];
+    const field = Array.isArray(first.path) ? first.path.join(".") : first.path;
+    if (field && first.message) {
+      return `${field}: ${first.message}`;
+    }
+    if (first.message) {
+      return first.message;
+    }
+  }
+  return data?.error?.message ?? "Request failed";
 }
 
 export async function api<T>(path: string, options: RequestInit = {}): Promise<T> {
@@ -46,7 +63,7 @@ export async function api<T>(path: string, options: RequestInit = {}): Promise<T
     throw new ApiError(
       response.status,
       data?.error?.code ?? "REQUEST_FAILED",
-      data?.error?.message ?? "Request failed"
+      formatErrorMessage(data)
     );
   }
   return data as T;

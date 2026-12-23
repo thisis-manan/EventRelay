@@ -97,6 +97,7 @@ export function AuthPage() {
             Email
             <input value={email} onChange={(e) => setEmail(e.target.value)} type="email" required autoComplete="email" />
           </label>
+          {mode === "register" ? <p className="hint">Use a full address, e.g. you@example.com.</p> : null}
           <label>
             Password
             <input
