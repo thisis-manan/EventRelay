@@ -5,7 +5,7 @@ Frigga requires **3–5 real activities** with the [Code0 / CodeZero extension](
 ## One-time setup (you log in)
 
 1. Install **CodeZero AI IDE** (`frigga.code0`) in VS Code 1.90+.
-2. Open **File → Open Folder…** → `/Users/manan/Developer/EventRelay` (or your clone path).
+2. Open **File → Open Folder…** → your local clone of EventRelay (the repository root with `package.json`).
 3. In the Code0 sidebar: **Sign in with Frigga** → verify email if asked → pick your organisation.
 4. Click **+** and add **EventRelay** to your team graph. Wait until indexing shows **indexed** (main branch structure only; source stays local).
 5. Optional: in Code0 settings, connect **OpenRouter (free)** or ensure **Cursor** is available (`cursor-agent login` in a terminal if you want Code0 to drive Cursor).
