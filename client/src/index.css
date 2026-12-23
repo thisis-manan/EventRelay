@@ -133,6 +133,7 @@ code, .mono, pre { font-family: "IBM Plex Mono", monospace; }
 
 .page-title.mono {
   font-size: clamp(1.2rem, 3vw, 1.7rem);
+  line-height: 1.2;
   overflow-wrap: anywhere;
 }
 
@@ -494,44 +495,68 @@ input:focus, textarea:focus {
   padding: 4px 0;
 }
 
-.hops {
-  display: flex;
+.delivery-head-meta {
+  margin-top: 6px;
+  gap: 10px 18px;
+}
+
+.attempt-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
   gap: 0;
-  overflow-x: auto;
-  padding: 8px 0 4px;
 }
 
-.hop {
-  position: relative;
-  min-width: 180px;
-  max-width: 280px;
-  padding: 18px 16px 8px 0;
+.attempt-list > li {
+  padding: 16px 0;
+  border-bottom: 1px solid var(--rule);
 }
 
-.hop::before {
-  content: "";
-  position: absolute;
-  top: 7px;
-  left: 10px;
-  right: 0;
-  height: 2px;
-  background: var(--rule);
+.attempt-list > li:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
 }
 
-.hop:last-child::before { right: auto; width: 0; }
-
-.hop .lamp {
-  position: relative;
-  z-index: 1;
-  display: block;
-  width: 12px;
-  height: 12px;
-  margin-bottom: 10px;
-  background: var(--signal);
+.attempt-list > li:first-child {
+  padding-top: 0;
 }
 
-.hop.ok .lamp { background: var(--ok); }
-.hop.bad .lamp { background: var(--fail); }
+.attempt-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  margin: 0 0 10px;
+  font-size: 0.92rem;
+}
+
+.attempt-meta strong {
+  font-weight: 600;
+}
+
+.attempt-meta .sep {
+  color: var(--mute);
+  user-select: none;
+}
+
+.attempt-body {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  font-size: 0.82rem;
+  line-height: 1.5;
+  padding: 8px 10px;
+  background: var(--bg);
+  border: 1px solid var(--rule);
+}
+
+.attempt-fail .attempt-body {
+  border-color: #fecaca;
+}
+
+.attempt-ok .attempt-body {
+  border-color: #a7f3d0;
+}
 
 .facts {
   display: grid;
@@ -566,7 +591,7 @@ input:focus, textarea:focus {
   color: var(--signal);
   text-decoration: none;
   font-size: 0.92rem;
-  margin-bottom: 8px;
+  margin-bottom: 14px;
 }
 
 pre.block { overflow: auto; margin: 0; }

@@ -7,7 +7,7 @@ import { StatusBadge } from "../components/StatusBadge";
 import { iconSize, iconStroke } from "../components/Icon";
 import { LoadingLine } from "../components/LoadingLine";
 import { usePageTitle } from "../hooks/usePageTitle";
-import { formatWhen } from "../lib/format";
+import { formatWhenCompact } from "../lib/format";
 
 export function DeliveryDetailPage({ id }: { id: string }) {
   usePageTitle("Delivery");
@@ -56,7 +56,7 @@ export function DeliveryDetailPage({ id }: { id: string }) {
           Back to deliveries
         </Link>
         <h2 className="page-title mono">{delivery.deliveryId}</h2>
-        <div className="row">
+        <div className="row delivery-head-meta">
           <StatusBadge status={delivery.status} />
           <Link to={`/events/${delivery.eventId}`}>
             <FileJson size={iconSize.compact} strokeWidth={iconStroke} aria-hidden />
@@ -106,18 +106,30 @@ export function DeliveryDetailPage({ id }: { id: string }) {
         {detail.data?.attempts.length === 0 ? (
           <p>No attempts yet. The worker will pick this up shortly.</p>
         ) : (
-          <div className="hops">
+          <ol className="attempt-list">
             {detail.data?.attempts.map((attempt) => (
-              <div key={attempt.attemptNumber} className={`hop ${attempt.error ? "bad" : "ok"}`}>
-                <span className="lamp" />
-                <strong>Attempt {attempt.attemptNumber}</strong>
-                <div>{attempt.statusCode ?? "no response"}</div>
-                <div className="muted">{attempt.latencyMs} ms</div>
-                <div className="muted">{formatWhen(attempt.createdAt)}</div>
-                <div className="mono">{attempt.responseBodySnippet || attempt.error || "accepted"}</div>
-              </div>
+              <li key={attempt.attemptNumber} className={attempt.error ? "attempt-fail" : "attempt-ok"}>
+                <p className="attempt-meta">
+                  <strong>Attempt {attempt.attemptNumber}</strong>
+                  <span className="sep" aria-hidden>
+                    ·
+                  </span>
+                  <span>HTTP {attempt.statusCode ?? "—"}</span>
+                  <span className="sep" aria-hidden>
+                    ·
+                  </span>
+                  <span>{attempt.latencyMs != null ? `${attempt.latencyMs} ms` : "—"}</span>
+                  <span className="sep" aria-hidden>
+                    ·
+                  </span>
+                  <span className="muted">{formatWhenCompact(attempt.createdAt)}</span>
+                </p>
+                <div className="mono attempt-body">
+                  {attempt.responseBodySnippet || attempt.error || "accepted"}
+                </div>
+              </li>
             ))}
-          </div>
+          </ol>
         )}
       </div>
     </section>
