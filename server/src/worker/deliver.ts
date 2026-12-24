@@ -1,20 +1,34 @@
-import { MAX_RESPONSE_SNIPPET, REQUEST_TIMEOUT_MS } from "../config/env.js";
+import { env, MAX_RESPONSE_SNIPPET, REQUEST_TIMEOUT_MS } from "../config/env.js";
 import { Delivery } from "../models/Delivery.js";
 import { DeliveryAttempt } from "../models/DeliveryAttempt.js";
 import { Endpoint } from "../models/Endpoint.js";
 import { Event } from "../models/Event.js";
 import { recordEndpointOutcome } from "../services/endpointService.js";
+import { isDuplicateKey } from "../utils/errors.js";
 import { signatureHeader } from "../utils/hmac.js";
 import { hasAttemptsLeft, nextAttemptAtFromFailure } from "../utils/retry.js";
 import { logger } from "../utils/logger.js";
+import { assertSafeEndpointUrl } from "../utils/urlSafety.js";
 
 function snippet(text: string): string {
   return text.slice(0, MAX_RESPONSE_SNIPPET);
 }
 
-export async function processClaimedDelivery(deliveryId: string): Promise<void> {
-  const delivery = await Delivery.findOne({ deliveryId });
-  if (!delivery || delivery.status !== "delivering") {
+async function finishClaim(
+  deliveryId: string,
+  workerId: string,
+  update: Record<string, unknown>
+): Promise<boolean> {
+  const result = await Delivery.updateOne(
+    { deliveryId, status: "delivering", lockedBy: workerId },
+    { $set: update }
+  );
+  return result.modifiedCount === 1;
+}
+
+export async function processClaimedDelivery(deliveryId: string, workerId: string): Promise<void> {
+  const delivery = await Delivery.findOne({ deliveryId, status: "delivering", lockedBy: workerId });
+  if (!delivery) {
     return;
   }
 
@@ -24,17 +38,12 @@ export async function processClaimedDelivery(deliveryId: string): Promise<void> 
   ]);
 
   if (!event || !endpoint || !endpoint.enabled) {
-    await Delivery.updateOne(
-      { _id: delivery._id },
-      {
-        $set: {
-          status: "cancelled",
-          lastError: "Endpoint missing or disabled",
-          lockedUntil: null,
-          lockedBy: null
-        }
-      }
-    );
+    await finishClaim(delivery.deliveryId, workerId, {
+      status: "cancelled",
+      lastError: "Endpoint missing or disabled",
+      lockedUntil: null,
+      lockedBy: null
+    });
     return;
   }
 
@@ -52,6 +61,7 @@ export async function processClaimedDelivery(deliveryId: string): Promise<void> 
   let retryAfterHeader: string | null = null;
 
   try {
+    assertSafeEndpointUrl(endpoint.url, env.allowPrivateEndpointUrls);
     const response = await fetch(endpoint.url, {
       method: "POST",
       headers: {
@@ -79,86 +89,64 @@ export async function processClaimedDelivery(deliveryId: string): Promise<void> 
 
   const latencyMs = Date.now() - started;
   const attemptNumber = delivery.attemptCount + 1;
-  await DeliveryAttempt.create({
-    deliveryId: delivery.deliveryId,
-    attemptNumber,
+  const succeeded = !error && statusCode !== undefined && statusCode >= 200 && statusCode < 300;
+
+  let nextStatus: "succeeded" | "retrying" | "dead";
+  let nextAttemptAt: Date | undefined;
+  if (succeeded) {
+    nextStatus = "succeeded";
+  } else if (hasAttemptsLeft(attemptNumber)) {
+    nextStatus = "retrying";
+    nextAttemptAt = nextAttemptAtFromFailure({
+      attemptCount: attemptNumber,
+      retryAfterHeader
+    });
+  } else {
+    nextStatus = "dead";
+  }
+
+  const owned = await finishClaim(delivery.deliveryId, workerId, {
+    status: nextStatus,
+    attemptCount: attemptNumber,
+    lastStatusCode: statusCode ?? null,
+    lastError: succeeded ? null : error,
+    lastLatencyMs: latencyMs,
+    lockedUntil: null,
+    lockedBy: null,
+    ...(nextAttemptAt ? { nextAttemptAt } : {})
+  });
+  if (!owned) {
+    return;
+  }
+
+  try {
+    await DeliveryAttempt.create({
+      deliveryId: delivery.deliveryId,
+      attemptNumber,
+      statusCode,
+      latencyMs,
+      error,
+      responseBodySnippet
+    });
+  } catch (err) {
+    if (!isDuplicateKey(err)) {
+      throw err;
+    }
+  }
+
+  await recordEndpointOutcome(endpoint._id.toString(), {
+    succeeded,
     statusCode,
-    latencyMs,
-    error,
-    responseBodySnippet
+    becameDead: nextStatus === "dead"
   });
 
-  const succeeded = !error && statusCode !== undefined && statusCode >= 200 && statusCode < 300;
   if (succeeded) {
-    await Delivery.updateOne(
-      { _id: delivery._id },
-      {
-        $set: {
-          status: "succeeded",
-          attemptCount: attemptNumber,
-          lastStatusCode: statusCode,
-          lastError: null,
-          lastLatencyMs: latencyMs,
-          lockedUntil: null,
-          lockedBy: null
-        }
-      }
-    );
-    await recordEndpointOutcome(endpoint._id.toString(), {
-      succeeded: true,
-      statusCode,
-      becameDead: false
-    });
     logger.info({ deliveryId: delivery.deliveryId, statusCode, latencyMs }, "delivery succeeded");
     return;
   }
-
-  if (hasAttemptsLeft(attemptNumber)) {
-    await Delivery.updateOne(
-      { _id: delivery._id },
-      {
-        $set: {
-          status: "retrying",
-          attemptCount: attemptNumber,
-          nextAttemptAt: nextAttemptAtFromFailure({
-            attemptCount: attemptNumber,
-            retryAfterHeader
-          }),
-          lastStatusCode: statusCode,
-          lastError: error,
-          lastLatencyMs: latencyMs,
-          lockedUntil: null,
-          lockedBy: null
-        }
-      }
-    );
-    await recordEndpointOutcome(endpoint._id.toString(), {
-      succeeded: false,
-      statusCode,
-      becameDead: false
-    });
+  if (nextStatus === "retrying") {
     logger.warn({ deliveryId: delivery.deliveryId, error, attemptNumber }, "delivery scheduled for retry");
     return;
   }
-
-  await Delivery.updateOne(
-    { _id: delivery._id },
-    {
-      $set: {
-        status: "dead",
-        attemptCount: attemptNumber,
-        lastStatusCode: statusCode,
-        lastError: error,
-        lastLatencyMs: latencyMs,
-        lockedUntil: null,
-        lockedBy: null
-      }
-    }
-  );
-  await recordEndpointOutcome(endpoint._id.toString(), {
-    succeeded: false,
-    statusCode,
-    becameDead: true
-  });
   logger.error({ deliveryId: delivery.deliveryId, error }, "delivery moved to dead");
 }

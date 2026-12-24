@@ -29,6 +29,7 @@ export function DeliveryDetailPage({ id }: { id: string }) {
       }),
     onSuccess: async (result) => {
       await queryClient.invalidateQueries({ queryKey: ["deliveries"] });
+      await queryClient.invalidateQueries({ queryKey: ["stats"] });
       navigate(`/deliveries/${result.delivery.deliveryId}`);
     }
   });

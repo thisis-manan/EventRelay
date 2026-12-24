@@ -38,6 +38,15 @@ async function ensureDeliveries(userId: string, eventId: string, type: string) {
   return Delivery.find({ eventId }).sort({ createdAt: 1 });
 }
 
+async function fanOutEvent(userId: string, event: { _id: { toString(): string }; type: string; fannedOut?: boolean | null }) {
+  if (event.fannedOut) {
+    return Delivery.find({ eventId: event._id.toString() }).sort({ createdAt: 1 });
+  }
+  const deliveries = await ensureDeliveries(userId, event._id.toString(), event.type);
+  await Event.updateOne({ _id: event._id.toString() }, { $set: { fannedOut: true } });
+  return deliveries;
+}
+
 export async function ingestEvent(options: {
   userId: string;
   type: string;
@@ -49,7 +58,7 @@ export async function ingestEvent(options: {
   if (idempotencyKey) {
     const existing = await Event.findOne({ userId, idempotencyKey });
     if (existing) {
-      const deliveries = await ensureDeliveries(userId, existing._id.toString(), existing.type);
+      const deliveries = await fanOutEvent(userId, existing);
       return { event: existing, deliveries, replayed: true };
     }
   }
@@ -61,7 +70,7 @@ export async function ingestEvent(options: {
       payload,
       ...(idempotencyKey ? { idempotencyKey } : {})
     });
-    const deliveries = await ensureDeliveries(userId, event._id.toString(), type);
+    const deliveries = await fanOutEvent(userId, event);
     return { event, deliveries, replayed: false };
   } catch (error) {
     if (idempotencyKey && isDuplicateKey(error)) {
@@ -69,7 +78,7 @@ export async function ingestEvent(options: {
       if (!existing) {
         throw error;
       }
-      const deliveries = await ensureDeliveries(userId, existing._id.toString(), existing.type);
+      const deliveries = await fanOutEvent(userId, existing);
       return { event: existing, deliveries, replayed: true };
     }
     throw error;

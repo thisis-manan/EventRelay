@@ -1,4 +1,5 @@
 const TOKEN_KEY = "eventrelay.token";
+const PENDING_API_KEY = "eventrelay.pendingApiKey";
 
 export function getToken(): string | null {
   return localStorage.getItem(TOKEN_KEY);
@@ -7,6 +8,15 @@ export function getToken(): string | null {
 export function setToken(token: string | null): void {
   if (token) localStorage.setItem(TOKEN_KEY, token);
   else localStorage.removeItem(TOKEN_KEY);
+}
+
+export function getPendingApiKey(): string | null {
+  return sessionStorage.getItem(PENDING_API_KEY);
+}
+
+export function setPendingApiKey(apiKey: string | null): void {
+  if (apiKey) sessionStorage.setItem(PENDING_API_KEY, apiKey);
+  else sessionStorage.removeItem(PENDING_API_KEY);
 }
 
 type ValidationDetail = { path?: string | string[]; message?: string };

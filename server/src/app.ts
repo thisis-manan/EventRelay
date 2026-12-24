@@ -1,3 +1,5 @@
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import express from "express";
 import cors from "cors";
 import helmet from "helmet";
@@ -15,7 +17,17 @@ import { demoRouter } from "./routes/demo.js";
 export function createApp() {
   const app = express();
   app.disable("x-powered-by");
-  app.use(helmet());
+  app.use(
+    helmet({
+      contentSecurityPolicy: {
+        useDefaults: true,
+        directives: {
+          "style-src": ["'self'", "https://fonts.googleapis.com"],
+          "font-src": ["'self'", "https://fonts.gstatic.com", "data:"]
+        }
+      }
+    })
+  );
   app.use(
     cors({
       origin: env.clientOrigin,
@@ -60,6 +72,16 @@ export function createApp() {
   app.use("/api/deliveries", deliveriesRouter);
   app.use("/api/stats", statsRouter);
   app.use("/demo", demoRouter);
+
+  if (env.isProduction) {
+    const clientDist = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../client/dist");
+    app.use(express.static(clientDist, { index: false }));
+    app.get(/^(?!\/api\/|\/demo\/|\/livez$|\/readyz$).*/, (_req, res, next) => {
+      res.sendFile(path.join(clientDist, "index.html"), (err) => {
+        if (err) next(err);
+      });
+    });
+  }
 
   app.use(notFoundHandler);
   app.use(errorHandler);

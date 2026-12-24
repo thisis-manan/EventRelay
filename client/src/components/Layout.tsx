@@ -1,13 +1,18 @@
+import { useQueryClient } from "@tanstack/react-query";
 import { Activity, LogOut, Radio, Send, Settings } from "lucide-react";
 import { Link, NavLink, Outlet, useNavigate } from "react-router-dom";
-import { setToken } from "../api/client";
+import { setPendingApiKey, setToken } from "../api/client";
 import { iconSize, iconStroke } from "./Icon";
 
 export function Layout() {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
 
   return (
     <div className="app-shell">
+      <a className="skip-link" href="#main">
+        Skip to content
+      </a>
       <header className="rail">
         <h1 className="brand">
           <Link to="/">
@@ -36,6 +41,8 @@ export function Layout() {
             type="button"
             onClick={() => {
               setToken(null);
+              setPendingApiKey(null);
+              queryClient.clear();
               navigate("/login");
             }}
           >
@@ -44,7 +51,7 @@ export function Layout() {
           </button>
         </nav>
       </header>
-      <main className="main">
+      <main className="main" id="main">
         <Outlet />
       </main>
     </div>

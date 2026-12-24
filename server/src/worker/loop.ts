@@ -11,7 +11,7 @@ export function startWorkerLoop(workerId: string) {
     try {
       const claimed = await claimDelivery(workerId);
       if (claimed) {
-        current = processClaimedDelivery(claimed.deliveryId);
+        current = processClaimedDelivery(claimed.deliveryId, workerId);
         await current;
         current = null;
       }

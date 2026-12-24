@@ -1,7 +1,7 @@
 import { FormEvent, useState } from "react";
 import { ArrowRight, LogIn, UserPlus } from "lucide-react";
 import { useNavigate } from "react-router-dom";
-import { api, setToken } from "../api/client";
+import { api, getPendingApiKey, setPendingApiKey, setToken } from "../api/client";
 import { usePageTitle } from "../hooks/usePageTitle";
 import { CopyValue } from "../components/CopyValue";
 import { iconSize, iconStroke } from "../components/Icon";
@@ -13,7 +13,7 @@ export function AuthPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
-  const [apiKey, setApiKey] = useState("");
+  const [apiKey, setApiKey] = useState(() => getPendingApiKey() ?? "");
   const [busy, setBusy] = useState(false);
 
   async function onSubmit(event: FormEvent) {
@@ -27,6 +27,7 @@ export function AuthPage() {
           body: JSON.stringify({ email, password })
         });
         setToken(result.token);
+        setPendingApiKey(result.apiKey);
         setApiKey(result.apiKey);
       } else {
         const result = await api<{ token: string }>("/api/auth/login", {
@@ -81,7 +82,14 @@ export function AuthPage() {
               <code className="mono">POST /api/events</code>.
             </p>
             <CopyValue value={apiKey} />
-            <button className="btn" type="button" onClick={() => navigate("/")}>
+            <button
+              className="btn"
+              type="button"
+              onClick={() => {
+                setPendingApiKey(null);
+                navigate("/");
+              }}
+            >
               <ArrowRight size={iconSize.action} strokeWidth={iconStroke} aria-hidden />
               Open desk
             </button>

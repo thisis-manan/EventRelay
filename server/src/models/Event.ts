@@ -5,7 +5,8 @@ const eventSchema = new Schema(
     userId: { type: Schema.Types.ObjectId, ref: "User", required: true },
     type: { type: String, required: true, trim: true },
     payload: { type: Schema.Types.Mixed, required: true },
-    idempotencyKey: { type: String }
+    idempotencyKey: { type: String },
+    fannedOut: { type: Boolean, default: false }
   },
   { timestamps: true }
 );

@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { BrowserRouter, Navigate, Route, Routes, useParams } from "react-router-dom";
-import { ApiError, getToken } from "./api/client";
+import { ApiError, getPendingApiKey, getToken } from "./api/client";
 import { Layout } from "./components/Layout";
 import { AuthPage } from "./pages/AuthPage";
 import { DeliveryDetailPage } from "./pages/DeliveryDetailPage";
@@ -27,7 +27,7 @@ function RequireAuth({ children }: { children: ReactNode }) {
 }
 
 function GuestOnly({ children }: { children: ReactNode }) {
-  if (getToken()) {
+  if (getToken() && !getPendingApiKey()) {
     return <Navigate to="/" replace />;
   }
   return children;

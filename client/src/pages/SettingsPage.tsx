@@ -1,14 +1,16 @@
 import { KeyRound } from "lucide-react";
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../api/client";
 import type { User } from "../api/types";
 import { CopyValue } from "../components/CopyValue";
 import { iconSize, iconStroke } from "../components/Icon";
+import { LoadingLine } from "../components/LoadingLine";
 import { usePageTitle } from "../hooks/usePageTitle";
 
 export function SettingsPage() {
   usePageTitle("Settings");
+  const queryClient = useQueryClient();
   const me = useQuery({
     queryKey: ["me"],
     queryFn: () => api<{ user: User }>("/api/auth/me")
@@ -27,6 +29,8 @@ export function SettingsPage() {
         </p>
       </div>
       <div className="block stack">
+        {me.isLoading ? <LoadingLine label="Loading account…" /> : null}
+        {me.error ? <div className="error">{(me.error as Error).message}</div> : null}
         <dl className="facts">
           <div>
             <dt>Signed in as</dt>
@@ -49,9 +53,10 @@ export function SettingsPage() {
           type="button"
           onClick={async () => {
             try {
-              const result = await api<{ apiKey: string }>("/api/auth/api-key/rotate", { method: "POST" });
+              const result = await api<{ apiKey: string; user: User }>("/api/auth/api-key/rotate", { method: "POST" });
               setApiKey(result.apiKey);
               setError("");
+              await queryClient.invalidateQueries({ queryKey: ["me"] });
             } catch (err) {
               setError(err instanceof Error ? err.message : "Could not rotate key");
             }

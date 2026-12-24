@@ -111,6 +111,19 @@ describe("EventRelay API", () => {
     expect(second.status).toBe(202);
     expect(second.body.event.id).toBe(first.body.event.id);
     expect(second.body.idempotentReplay).toBe(true);
+
+    await request(app)
+      .post("/api/endpoints")
+      .set("Authorization", `Bearer ${user.token}`)
+      .send({ url: "http://localhost:9998/hooks", eventTypes: ["invoice.paid"] });
+
+    const third = await request(app)
+      .post("/api/events")
+      .set("Authorization", `Bearer ${user.apiKey}`)
+      .set("Idempotency-Key", "evt-1")
+      .send({ type: "invoice.paid", payload: { id: 1 } });
+    expect(third.body.event.id).toBe(first.body.event.id);
+    expect(third.body.deliveries).toHaveLength(1);
   });
 
   it("does not fan out to disabled endpoints or unmatched types", async () => {
@@ -189,7 +202,7 @@ describe("EventRelay API", () => {
 
     const claimed = await claimDelivery("test-worker");
     expect(claimed?.deliveryId).toBe(deliveryId);
-    await processClaimedDelivery(deliveryId);
+    await processClaimedDelivery(deliveryId, "test-worker");
 
     const afterFail = await Delivery.findOne({ deliveryId });
     expect(afterFail?.status).toBe("retrying");
@@ -208,7 +221,7 @@ describe("EventRelay API", () => {
     );
     const last = await claimDelivery("test-worker");
     expect(last?.deliveryId).toBe(deliveryId);
-    await processClaimedDelivery(deliveryId);
+    await processClaimedDelivery(deliveryId, "test-worker");
     const dead = await Delivery.findOne({ deliveryId });
     expect(dead?.status).toBe("dead");
 
@@ -291,7 +304,7 @@ describe("EventRelay API", () => {
       expect(claimed?.deliveryId).toBe(deliveryId);
 
       const before = Date.now();
-      await processClaimedDelivery(deliveryId);
+      await processClaimedDelivery(deliveryId, "test-worker");
       const afterFail = await Delivery.findOne({ deliveryId });
       expect(afterFail?.status).toBe("retrying");
       expect(afterFail?.lastStatusCode).toBe(429);
@@ -322,7 +335,7 @@ describe("EventRelay API", () => {
       );
       const claimed = await claimDelivery("test-worker");
       expect(claimed?.deliveryId).toBe(deliveryId);
-      await processClaimedDelivery(deliveryId);
+      await processClaimedDelivery(deliveryId, "test-worker");
       const dead = await Delivery.findOne({ deliveryId });
       expect(dead?.status).toBe("dead");
     }

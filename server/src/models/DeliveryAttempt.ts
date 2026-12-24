@@ -12,7 +12,7 @@ const deliveryAttemptSchema = new Schema(
   { timestamps: true }
 );
 
-deliveryAttemptSchema.index({ deliveryId: 1, attemptNumber: 1 });
+deliveryAttemptSchema.index({ deliveryId: 1, attemptNumber: 1 }, { unique: true });
 
 export type DeliveryAttemptDoc = InferSchemaType<typeof deliveryAttemptSchema> & {
   _id: mongoose.Types.ObjectId;

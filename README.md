@@ -4,7 +4,7 @@ EventRelay is a self-hostable **webhook delivery desk** built with the MERN stac
 
 Delivery is **at-least-once**: automatic retries reuse the same `deliveryId` (receivers dedupe on `X-EventRelay-Id`). **Replay** is an operator action and creates a new delivery ID.
 
-**Contents:** [The problem](#the-problem) · [Use case](#use-case) · [How it works](#how-it-works) · [Features](#features) · [Technologies](#technologies) · [Architecture](#architecture) · [Project layout](#project-layout) · [Setup](#setup) · [Run](#run) · [Screenshots](#screenshots) · [API overview](#api-overview) · [Engineering decisions](#engineering-decisions) · [Tests](#tests) · [Known limitations](#known-limitations) · [Code0](#code0)
+**Contents:** [The problem](#the-problem) · [Use case](#use-case) · [How it works](#how-it-works) · [Features](#features) · [Technologies](#technologies) · [Architecture](#architecture) · [Project layout](#project-layout) · [Setup](#setup) · [Run](#run) · [Demo](#demo) · [Screenshots](#screenshots) · [API overview](#api-overview) · [Engineering decisions](#engineering-decisions) · [Tests](#tests) · [Known limitations](#known-limitations) · [Code0](#code0)
 
 ## The problem
 
@@ -177,6 +177,7 @@ EventRelay/
 │   │   └── utils/          HMAC, retry, URL safety, crypto
 │   └── tests/              API integration tests (Vitest)
 ├── examples/               Standalone signed webhook receiver
+├── docs/demo/              README demo video
 ├── docs/screenshots/       README screenshots
 ├── docker-compose.yml      MongoDB replica set for local dev
 └── .env.example
@@ -216,6 +217,14 @@ npm run dev
 3. Click **Fail**, **Events** → **Send event** (`demo.ping`). Wait until the delivery is **dead** (five attempts).
 4. **Success** again → open the dead delivery → **Replay delivery** → new ID with **Replay of** link.
 5. `npm test`: 13 integration tests.
+
+## Demo
+
+Login, a successful test delivery, retries until **dead**, then **Replay** onto a recovered receiver.
+
+[![Watch the EventRelay demo](docs/screenshots/overview.png)](docs/demo/eventrelay-demo.webm)
+
+[docs/demo/eventrelay-demo.webm](docs/demo/eventrelay-demo.webm)
 
 ## Screenshots
 
@@ -311,7 +320,7 @@ Runs **13** API integration tests in `server/tests/api.test.ts` (Vitest, Superte
 | --- | --- |
 | Auth | Register (bcrypt, API key once), duplicate/bad login, JWT gate on dashboard routes |
 | Tenancy | Endpoints and data isolated per `userId` |
-| Ingest | Validation, `Idempotency-Key`, fan-out rules (disabled / unmatched types) |
+| Ingest | Validation, `Idempotency-Key` (no extra fan-out on replay), fan-out rules (disabled / unmatched types) |
 | Errors | Unknown routes and malformed JSON use `{ error: { code, message } }` |
 | HMAC | Demo receiver accepts valid signatures, rejects bad ones |
 | Worker | Retry scheduling, lease reclaim, dead letter, replay with new `deliveryId` |
