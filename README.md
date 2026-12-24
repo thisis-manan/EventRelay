@@ -222,9 +222,7 @@ npm run dev
 
 Login, a successful test delivery, retries until **dead**, then **Replay** onto a recovered receiver.
 
-[![Watch the EventRelay demo](docs/screenshots/overview.png)](docs/demo/eventrelay-demo.webm)
-
-[docs/demo/eventrelay-demo.webm](docs/demo/eventrelay-demo.webm)
+https://github.com/user-attachments/assets/c72864e7-6ee2-446c-aefe-3de627803128
 
 ## Screenshots
 
