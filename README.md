@@ -179,7 +179,11 @@ EventRelay/
 ├── examples/               Standalone signed webhook receiver
 ├── docs/demo/              README demo video
 ├── docs/screenshots/       README screenshots
+├── docs/DEPLOY.md          Render + Atlas deploy notes
+├── scripts/                Docker start helper
 ├── docker-compose.yml      MongoDB replica set for local dev
+├── Dockerfile              API + worker + dashboard image
+├── render.yaml             Render blueprint
 └── .env.example
 ```
 
@@ -212,7 +216,7 @@ npm run dev
 
 ### Quick evaluation (~5 minutes)
 
-1. **Register** at the dashboard with a valid email (e.g. `you@example.com`) and password. Copy the API key from **Settings**.
+1. **Register** at the dashboard with a valid email (e.g. `you@example.com`) and password. Copy the API key from the **Save this API key** screen.
 2. **Endpoints**: click **Success** under demo receiver shortcuts, then **Test endpoint**. Confirm a **succeeded** delivery on Overview.
 3. Click **Fail**, **Events** → **Send event** (`demo.ping`). Wait until the delivery is **dead** (five attempts).
 4. **Success** again → open the dead delivery → **Replay delivery** → new ID with **Replay of** link.
@@ -220,9 +224,11 @@ npm run dev
 
 ## Demo
 
-Login, a successful test delivery, retries until **dead**, then **Replay** onto a recovered receiver.
+Desk walkthrough: successful test delivery, retries until **dead**, then **Replay** onto a recovered receiver.
 
 https://github.com/user-attachments/assets/c72864e7-6ee2-446c-aefe-3de627803128
+
+If the embedded player buffers or stays on a spinner, [open the demo file in the repo](docs/demo/eventrelay-demo.webm) (GitHub’s embed URLs are short-lived signed links).
 
 ## Screenshots
 
@@ -342,7 +348,7 @@ This assessment used the [Code0 (CodeZero) VS Code extension](https://marketplac
 | Task | How Code0 helped | What was verified independently | Outcome |
 | --- | --- | --- | --- |
 | Trace ingest to worker | Traced `POST /api/events`: `requireApiKey` → `ingestSchema` → `ingestEvent` → `Event.create` → `ensureDeliveries` (pending rows); separate worker process claims via `claim.ts` / `deliver.ts`. | `curl` or dashboard publish; watched delivery `pending` → `delivering` → `succeeded`. | API responds **202** with `{ event, deliveries }` before the HTTPS POST to the receiver runs. |
-| Plan lease reclaim and replay | Compared crash-mid-POST vs exhausted retries; mapped reclaim to `claim.ts` and replay to new `deliveryId` + `replayOfDeliveryId`. | `npm test` (lines 177–224 in `api.test.ts`); UI replay on a dead delivery. | Expired leases are reclaimed; replay leaves the original `dead`. |
+| Plan lease reclaim and replay | Compared crash-mid-POST vs exhausted retries; mapped reclaim to `claim.ts` and replay to new `deliveryId` + `replayOfDeliveryId`. | `npm test`; UI replay on a dead delivery. | Expired leases are reclaimed; replay leaves the original `dead`. |
 | Review event and endpoint APIs | Traced JWT vs API-key auth, `userId` isolation, and Zod schemas in `routes/endpoints.ts` and `routes/events.ts`. | Supertest isolation cases; manual **Test endpoint** from the desk. | Wrong-tenant access fails; validation errors are consistent. |
 | Debug failed retry and Retry-After | Traced demo `/fail` into attempt records and Retry-After handling in the worker retry path. | Attempt tape on dead delivery; demo **Fail** and **Retry-After** modes. | Five failures → `dead`; `Retry-After` on failure overrides stepped delay. |
 | Idempotency and auto-pause | Read `Idempotency-Key` handling and consecutive-dead pause logic in services. | `npm test`; duplicate ingest with same idempotency key. | Duplicate ingest returns same event; three dead deliveries pause endpoint. |

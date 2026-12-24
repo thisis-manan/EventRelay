@@ -68,15 +68,15 @@ export function EventsPage() {
       <div className="desk">
         <div className="block">
           <h3>Published events</h3>
-          {events.isLoading ? <LoadingLine label="Loading events…" /> : null}
+          {events.isPending && !events.data ? <LoadingLine label="Loading events…" /> : null}
           {events.error ? <div className="error">{(events.error as Error).message}</div> : null}
-          {!events.isLoading && (events.data?.events.length ?? 0) === 0 ? (
+          {events.data && events.data.events.length === 0 ? (
             <div className="empty">
               <Inbox className="empty-icon" strokeWidth={iconStroke} aria-hidden />
               <p>No events yet. Send one to create deliveries.</p>
             </div>
           ) : null}
-          {!events.isLoading && (events.data?.events.length ?? 0) > 0 ? (
+          {events.data && events.data.events.length > 0 ? (
             <table className="table">
               <thead>
                 <tr>
@@ -134,7 +134,17 @@ export function EventDetailPage({ id }: { id: string }) {
     }
   });
 
-  if (detail.isLoading) return <LoadingLine label="Loading event…" />;
+  if (detail.isPending && !detail.data) {
+    return (
+      <section className="stack">
+        <Link className="back-link" to="/events">
+          <ArrowLeft size={iconSize.action} strokeWidth={iconStroke} aria-hidden />
+          Back to events
+        </Link>
+        <LoadingLine label="Loading event…" />
+      </section>
+    );
+  }
   if (detail.error) {
     return (
       <section className="stack">

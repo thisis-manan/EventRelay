@@ -86,9 +86,9 @@ export function OverviewPage() {
         <div className="spread">
           <h3>Recent tape</h3>
         </div>
-        {deliveries.isLoading ? <LoadingLine label="Loading deliveries…" /> : null}
+        {deliveries.isPending && !deliveries.data ? <LoadingLine label="Loading deliveries…" /> : null}
         {deliveries.error ? <div className="error">{(deliveries.error as Error).message}</div> : null}
-        {!deliveries.isLoading && deliveries.data?.deliveries.length === 0 ? (
+        {deliveries.data && deliveries.data.deliveries.length === 0 ? (
           <div className="empty">
             <Inbox className="empty-icon" strokeWidth={iconStroke} aria-hidden />
             <p>No deliveries yet. Register an endpoint, then publish an event.</p>

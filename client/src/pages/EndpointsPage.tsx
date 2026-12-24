@@ -100,9 +100,11 @@ export function EndpointsPage() {
       const result = await api<{ delivery: Delivery }>(`/api/endpoints/${endpoint.id}/test`, {
         method: "POST"
       });
+      const deliveryId = result.delivery.deliveryId;
+      queryClient.setQueryData(["delivery", deliveryId], { delivery: result.delivery, attempts: [] });
       await refreshEndpoints();
       await queryClient.invalidateQueries({ queryKey: ["deliveries"] });
-      navigate(`/deliveries/${result.delivery.deliveryId}`);
+      navigate(`/deliveries/${deliveryId}`);
     }, "Could not send a test delivery");
   }
 
@@ -146,7 +148,7 @@ export function EndpointsPage() {
   const list = (
     <div className="block">
       <h3>Registered receivers</h3>
-      {endpoints.isLoading ? <LoadingLine label="Loading endpoints…" /> : null}
+      {endpoints.isPending && !endpoints.data ? <LoadingLine label="Loading endpoints…" /> : null}
       {endpoints.error ? <div className="error">{(endpoints.error as Error).message}</div> : null}
       {error ? <div className="error">{error}</div> : null}
       {notice ? <div className="notice">{notice}</div> : null}

@@ -28,13 +28,28 @@ export function DeliveryDetailPage({ id }: { id: string }) {
         method: "POST"
       }),
     onSuccess: async (result) => {
+      const nextId = result.delivery.deliveryId;
+      queryClient.setQueryData(["delivery", nextId], {
+        delivery: result.delivery,
+        attempts: []
+      });
       await queryClient.invalidateQueries({ queryKey: ["deliveries"] });
       await queryClient.invalidateQueries({ queryKey: ["stats"] });
-      navigate(`/deliveries/${result.delivery.deliveryId}`);
+      navigate(`/deliveries/${nextId}`);
     }
   });
 
-  if (detail.isLoading) return <LoadingLine label="Loading delivery…" />;
+  if (detail.isPending && !detail.data) {
+    return (
+      <section className="stack">
+        <Link className="back-link" to="/">
+          <ArrowLeft size={iconSize.action} strokeWidth={iconStroke} aria-hidden />
+          Back to deliveries
+        </Link>
+        <LoadingLine label="Loading delivery…" />
+      </section>
+    );
+  }
   if (detail.error) {
     return (
       <section className="stack">
