@@ -226,7 +226,7 @@ npm run dev
 
 Desk walkthrough: successful test delivery, retries until **dead**, then **Replay** onto a recovered receiver.
 
-https://github.com/user-attachments/assets/c72864e7-6ee2-446c-aefe-3de627803128
+https://github.com/user-attachments/assets/63ea57bb-32c6-4a27-ae8a-84d4e4e06662
 
 If the embedded player buffers or stays on a spinner, [open the demo file in the repo](docs/demo/eventrelay-demo.webm) (GitHub’s embed URLs are short-lived signed links).
 
